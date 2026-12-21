@@ -25,7 +25,7 @@ export default function DefenseRoll({ defDice, spDefDice }: { defDice: number; s
 
   return (
     <div className="defense-roll">
-      <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+      <div className="defense-buttons">
         <button
           type="button"
           className="btn-sm"
