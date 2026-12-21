@@ -10,6 +10,8 @@ import { asStats, displayMonName } from "@/lib/types";
 import { conditionRule, effectiveInit, turnHintFor } from "@/lib/conditions";
 import { revertMega } from "@/lib/mega";
 import { HELD_EFFECTS } from "@/lib/held-effects";
+import { asStages, envTurnHp, MAX_STAGE, STAGE_KEYS, TERRAINS, WEATHERS, type BattleEnv } from "@/lib/battle-env";
+import { repositionInFight } from "@/lib/fight-order";
 import { applyBerry } from "@/lib/held-triggers";
 
 const CONFIG_ID = "global";
@@ -146,8 +148,10 @@ export async function reorderFightEntries(entryIds: string[]): Promise<void> {
 export async function sortFightByInitiative(): Promise<void> {
   const entries = await db.fightEntry.findMany({ include: { pokemon: { include: { heldItem: true } } } });
   const sorted = entries.sort((a, b) => {
-    const da = effectiveInit(asStats(a.pokemon.diceStats).speed, a.pokemon.condition, a.pokemon.heldItem?.slug);
-    const dbb = effectiveInit(asStats(b.pokemon.diceStats).speed, b.pokemon.condition, b.pokemon.heldItem?.slug);
+    const init = (e: typeof a) =>
+      effectiveInit(asStats(e.pokemon.diceStats).speed, e.pokemon.condition, e.pokemon.heldItem?.slug, asStages(e.stages).speed ?? 0);
+    const da = init(a);
+    const dbb = init(b);
     if (dbb !== da) return dbb - da;
     return asStats(b.pokemon.baseStats).speed - asStats(a.pokemon.baseStats).speed;
   });
@@ -184,7 +188,7 @@ export async function nextTurn(): Promise<void> {
     await db.fightLog.create({ data: { kind: "round", text: "— Runde 1 —" } });
   }
 
-  const turnNote = await applyTurnStartEffects(next.pokemon);
+  const turnNote = await applyTurnStartEffects(next.pokemon, { weather: config.weather, terrain: config.terrain });
 
   await db.fightConfig.update({
     where: { id: CONFIG_ID },
@@ -213,10 +217,12 @@ async function applyTurnStartEffects(mon: {
   hpMax: number;
   types: unknown;
   heldItem: { slug: string; name: string } | null;
-}): Promise<string> {
+}, env?: BattleEnv): Promise<string> {
   const rule = conditionRule(mon.condition);
   const held = mon.heldItem ? HELD_EFFECTS[mon.heldItem.slug] : undefined;
-  if (!rule && !held) return "";
+  const types = Array.isArray(mon.types) ? (mon.types as string[]) : [];
+  const envHp = envTurnHp(types, env);
+  if (!rule && !held && envHp.length === 0) return "";
 
   const name = displayMonName(mon);
   const turn = mon.conditionTurns + 1;
@@ -242,6 +248,19 @@ async function applyTurnStartEffects(mon: {
     if (hpCurrent !== before) {
       notes.push(
         `🎒 ${mon.heldItem!.name}: ${name} ${change > 0 ? "+" : "−"}${Math.abs(hpCurrent - before)} KP (${before} → ${hpCurrent})` +
+          (hpCurrent === 0 ? " – K.O.!" : "")
+      );
+    }
+  }
+
+  // Wetter & Feld: Sandsturm/Hagel-Schaden, Grasfeld-Heilung
+  for (const e of envHp) {
+    if (hpCurrent <= 0) break;
+    const before = hpCurrent;
+    hpCurrent = Math.max(0, Math.min(mon.hpMax, hpCurrent + e.change));
+    if (hpCurrent !== before) {
+      notes.push(
+        `${e.label}: ${name} ${e.change > 0 ? "+" : "−"}${Math.abs(hpCurrent - before)} KP (${before} → ${hpCurrent})` +
           (hpCurrent === 0 ? " – K.O.!" : "")
       );
     }
@@ -283,7 +302,10 @@ export async function setActiveEntry(entryId: string): Promise<void> {
 export async function resetFight(): Promise<void> {
   await getConfig();
   await db.$transaction([
-    db.fightConfig.update({ where: { id: CONFIG_ID }, data: { round: 1, activeEntryId: "", turnNote: "" } }),
+    db.fightConfig.update({
+      where: { id: CONFIG_ID },
+      data: { round: 1, activeEntryId: "", turnNote: "", weather: "NONE", terrain: "NONE" },
+    }),
     db.fightLog.deleteMany({}),
   ]);
   refreshFight();
@@ -303,12 +325,53 @@ export async function endFight(): Promise<void> {
     db.pokemonInstance.deleteMany({ where: { trainer: { isNpc: true }, fightEntry: { isNot: null } } }),
     db.fightEntry.deleteMany({}),
     db.fightLog.deleteMany({}),
-    db.fightConfig.update({ where: { id: CONFIG_ID }, data: { round: 1, activeEntryId: "", turnNote: "" } }),
+    db.fightConfig.update({
+      where: { id: CONFIG_ID },
+      data: { round: 1, activeEntryId: "", turnNote: "", weather: "NONE", terrain: "NONE" },
+    }),
   ]);
   revalidateTrainerPages();
 }
 
 export async function clearFightLog(): Promise<void> {
   await db.fightLog.deleteMany({});
+  refreshFight();
+}
+
+/** Wetter oder Feld für den Kampf setzen (für alle sichtbar). */
+export async function setBattleEnv(input: { weather?: string; terrain?: string }): Promise<void> {
+  const p = z
+    .object({
+      weather: z.enum(Object.keys(WEATHERS) as [string, ...string[]]).optional(),
+      terrain: z.enum(Object.keys(TERRAINS) as [string, ...string[]]).optional(),
+    })
+    .parse(input);
+  await getConfig();
+  await db.fightConfig.update({ where: { id: CONFIG_ID }, data: p });
+  refreshFight();
+}
+
+/** Statuswert-Stufe eines Pokémon im Kampf um ±1 ändern (oder mit reset alle zurücksetzen). */
+export async function changeFightStage(input: { entryId: string; stat?: string; delta?: number; reset?: boolean }) {
+  const p = z
+    .object({
+      entryId: z.string().min(1),
+      stat: z.enum(STAGE_KEYS).optional(),
+      delta: z.number().int().min(-1).max(1).optional(),
+      reset: z.boolean().optional(),
+    })
+    .parse(input);
+  const entry = await db.fightEntry.findUnique({ where: { id: p.entryId } });
+  if (!entry) return;
+  const stages = asStages(entry.stages);
+  const oldSpeed = stages.speed ?? 0;
+  let next: Record<string, number> = {};
+  if (!p.reset && p.stat && p.delta) {
+    const v = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, (stages[p.stat] ?? 0) + p.delta));
+    next = { ...stages, [p.stat]: v };
+    if (v === 0) delete next[p.stat];
+  }
+  await db.fightEntry.update({ where: { id: entry.id }, data: { stages: next } });
+  if ((next.speed ?? 0) !== oldSpeed) await repositionInFight(entry.pokemonId);
   refreshFight();
 }

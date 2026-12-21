@@ -97,6 +97,8 @@ model FightEntry {
   pokemonId String   @unique
   order     Int
   createdAt DateTime @default(now())
+  // Statuswert-Stufen im Kampf, z. B. {"attack": 1, "speed": -1} (±1 Würfel pro Stufe)
+  stages    Json     @default("{}")
 
   pokemon PokemonInstance @relation("PokemonFightEntry", fields: [pokemonId], references: [id], onDelete: Cascade)
 }
@@ -118,6 +120,9 @@ model FightConfig {
 
   // Shop geöffnet (Spielleitung)
   shopOpen           Boolean  @default(true)
+  // Wetter & Feld im Kampf (lib/battle-env.ts)
+  weather            String   @default("NONE")
+  terrain            String   @default("NONE")
 
   updatedAt          DateTime @updatedAt
 }

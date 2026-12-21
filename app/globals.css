@@ -437,3 +437,20 @@ details > summary:hover { color: var(--accent); }
 }
 .trainer-tag a { color: #fff; text-decoration: none; }
 .trainer-tag a:hover { text-decoration: underline; }
+
+/* Wetter & Feld */
+.env-bar { margin-top: 10px; padding: 10px 14px; }
+.env-bar select { padding: 2px 6px; font-size: 13px; }
+.env-effects { margin-top: 6px; font-size: 13px; color: #ffe8a3; display: grid; gap: 2px; }
+
+/* Statuswert-Stufen */
+.stage-badge { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 5px; color: #fff; }
+.stage-badge.up { background: #1e8449; }
+.stage-badge.down { background: #a93226; }
+.stage-up { color: #58d68d; }
+.stage-down { color: #ec7063; }
+.stage-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.stage-cell { display: inline-flex; align-items: center; gap: 3px; }
+
+/* Geld verteilen */
+.money-trainers { display: grid; gap: 3px; margin-top: 6px; max-height: 220px; overflow: auto; }

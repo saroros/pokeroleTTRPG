@@ -126,3 +126,27 @@ export async function saveCharacterSheet(formData: FormData): Promise<void> {
   });
   revalidateTrainerPages(p.trainerSlug);
 }
+
+/** Geld an mehrere Trainer verteilen (negativ = abziehen, nie unter 0). Liefert die neuen Kontostände. */
+export async function giveMoney(input: { trainerSlugs: string[]; amount: number }) {
+  const p = z
+    .object({
+      trainerSlugs: z.array(z.string().min(1)).min(1, "Mindestens einen Trainer wählen."),
+      amount: z.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, "Betrag fehlt."),
+    })
+    .parse(input);
+
+  const trainers = await db.trainer.findMany({ where: { slug: { in: p.trainerSlugs }, isNpc: false } });
+  const result = await db.$transaction(
+    trainers.map((t) =>
+      db.trainer.update({
+        where: { id: t.id },
+        data: { money: Math.max(0, t.money + p.amount) },
+        select: { name: true, money: true, slug: true },
+      })
+    )
+  );
+  for (const t of result) revalidateTrainerPages(t.slug);
+  revalidatePath("/shop");
+  return result.map((t) => ({ name: t.name, money: t.money }));
+}

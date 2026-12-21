@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { effectiveInit } from "./conditions";
 import { asStats } from "./types";
+import { asStages } from "./battle-env";
 
 /**
  * Ordnet ein Pokémon nach einer Init-Änderung (z. B. Paralyse, Wahlschal) neu in den Kampf ein.
@@ -16,7 +17,12 @@ export async function repositionInFight(pokemonId: string) {
   if (idx < 0) return false;
 
   const init = (e: (typeof entries)[number]) =>
-    effectiveInit(asStats(e.pokemon.diceStats).speed, e.pokemon.condition, e.pokemon.heldItem?.slug);
+    effectiveInit(
+      asStats(e.pokemon.diceStats).speed,
+      e.pokemon.condition,
+      e.pokemon.heldItem?.slug,
+      asStages(e.stages).speed ?? 0
+    );
 
   const [moved] = entries.splice(idx, 1);
   const myInit = init(moved);

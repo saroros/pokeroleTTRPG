@@ -5,6 +5,7 @@ import { asMoves, asStats, prettyName } from "@/lib/types";
 import { megaFormFor } from "@/lib/shop";
 import { heldDefenseMods, heldEffectText } from "@/lib/held-effects";
 import { canStillEvolve } from "@/lib/held-triggers";
+import { asStages, envDefenseMods, weatherRule } from "@/lib/battle-env";
 import { addWildPokemon } from "@/app/actions/fight";
 import FightBoard, { type FightRow } from "./FightBoard";
 
@@ -44,6 +45,7 @@ export default async function FightPage() {
     entries.map(async (e) => {
       const mon = e.pokemon;
       const defMods = heldDefenseMods(mon.heldItem?.slug, await canStillEvolve(mon));
+      const envDef = envDefenseMods((Array.isArray(mon.types) ? mon.types : []) as string[], config ?? undefined);
       return {
         entryId: e.id,
         pokemonId: mon.id,
@@ -55,7 +57,7 @@ export default async function FightPage() {
         trainerSlug: mon.trainer.isNpc || mon.trainer.dmOnly ? null : mon.trainer.slug,
         trainerColor: mon.trainer.isNpc ? WILD_COLOR : (trainerColors.get(mon.trainer.id) ?? TRAINER_COLORS[0]),
         isWild: mon.trainer.isNpc,
-      isEnemy: mon.trainer.isNpc || mon.trainer.dmOnly,
+        isEnemy: mon.trainer.isNpc || mon.trainer.dmOnly,
         spriteUrl: mon.spriteUrl,
         types: (Array.isArray(mon.types) ? mon.types : []) as string[],
         hpCurrent: mon.hpCurrent,
@@ -69,9 +71,16 @@ export default async function FightPage() {
         isMega: !!mon.megaBase,
         canMega: !mon.megaBase && !!megaFormFor(mon.heldItem?.effect, mon.speciesName),
         initDice: asStats(mon.diceStats).speed,
-        defDice: asStats(mon.diceStats).defense + defMods.def,
-        spDefDice: asStats(mon.diceStats)["special-defense"] + defMods.spDef,
-        defBonus: defMods.def + defMods.spDef > 0 ? (mon.heldItem?.name ?? "") : "",
+        // Verteidigungswürfel inkl. Item & Wetter (Stufen rechnet FightBoard dazu)
+        defDice: asStats(mon.diceStats).defense + defMods.def + envDef.def,
+        spDefDice: asStats(mon.diceStats)["special-defense"] + defMods.spDef + envDef.spDef,
+        defBonus: [
+          defMods.def + defMods.spDef > 0 ? (mon.heldItem?.name ?? "") : "",
+          envDef.def + envDef.spDef > 0 ? weatherRule(config?.weather).label : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
+        stages: asStages(e.stages),
         moves: asMoves(mon.moves).map((m) => ({
           name: m.name,
           type: m.type,
@@ -95,6 +104,8 @@ export default async function FightPage() {
             round={config?.round ?? 1}
             activeEntryId={config?.activeEntryId ?? ""}
             turnNote={config?.turnNote ?? ""}
+            weather={config?.weather ?? "NONE"}
+            terrain={config?.terrain ?? "NONE"}
           />
         </div>
 

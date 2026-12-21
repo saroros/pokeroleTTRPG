@@ -8,6 +8,8 @@ import {
   removeFightEntry,
   reorderFightEntries,
   resetFight,
+  changeFightStage,
+  setBattleEnv,
   setActiveEntry,
   sortFightByInitiative,
 } from "@/app/actions/fight";
@@ -19,6 +21,19 @@ import DefenseRoll from "@/app/components/DefenseRoll";
 import { TypeBadge, TypeBadges } from "@/app/components/TypeBadge";
 import { CONDITIONS, prettyName } from "@/lib/types";
 import { conditionRule, effectiveInit, effectivePowerDice } from "@/lib/conditions";
+import {
+  formatStage,
+  MAX_STAGE,
+  STAGE_KEYS,
+  STAGE_LABEL,
+  terrainRule,
+  TERRAINS,
+  weatherRule,
+  WEATHERS,
+  type BattleEnv,
+  type StageKey,
+  type Stages,
+} from "@/lib/battle-env";
 
 export type FightRow = {
   entryId: string;
@@ -43,6 +58,7 @@ export type FightRow = {
   heldItemSlug: string | null;
   heldEffect: string;
   defBonus: string;
+  stages: Stages;
   isMega: boolean;
   canMega: boolean;
   initDice: number;
@@ -76,11 +92,15 @@ export default function FightBoard({
   round,
   activeEntryId,
   turnNote,
+  weather,
+  terrain,
 }: {
   rows: FightRow[];
   round: number;
   activeEntryId: string;
   turnNote: string;
+  weather: string;
+  terrain: string;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(initialRows);
@@ -135,6 +155,17 @@ export default function FightBoard({
 
   const active = rows.find((r) => r.entryId === activeEntryId);
 
+  // Wetter & Feld: lokale Auswahl sofort zeigen, bis der Server bestätigt
+  const [envDraft, setEnvDraft] = useState<{ weather?: string; terrain?: string } | null>(null);
+  const env: BattleEnv = { weather: envDraft?.weather ?? weather, terrain: envDraft?.terrain ?? terrain };
+  const changeEnv = (patch: { weather?: string; terrain?: string }) => {
+    setEnvDraft((d) => ({ ...d, ...patch }));
+    run(async () => {
+      await setBattleEnv(patch);
+      setEnvDraft(null);
+    });
+  };
+
   return (
     <>
       <div className="panel fight-toolbar">
@@ -171,6 +202,8 @@ export default function FightBoard({
         </button>
       </div>
 
+      <BattleEnvBar env={env} onChange={changeEnv} pending={pending} />
+
       {active || turnNote ? (
         <div style={{ marginTop: 10 }}>
           {active ? (
@@ -194,8 +227,8 @@ export default function FightBoard({
       <div className="fight-list">
         {rows.length === 0 ? (
           <div className="panel muted">
-            Noch niemand im Kampf. Füge auf einer Trainerseite Pokémon hinzu („⚔️ Kampf“ oder „Team in den
-            Kampf“) oder rechts ein wildes Pokémon.
+            Noch niemand im Kampf. Füge auf einer Trainerseite Pokémon hinzu („⚔️ Kampf“ oder „Team in den Kampf“) oder
+            rechts ein wildes Pokémon.
           </div>
         ) : null}
 
@@ -211,6 +244,7 @@ export default function FightBoard({
             onDrop={() => onDropOn(r.entryId)}
             run={run}
             setRows={setRows}
+            env={env}
           />
         ))}
       </div>
@@ -292,7 +326,9 @@ function FightRowView({
   onDrop,
   run,
   setRows,
+  env,
 }: {
+  env: BattleEnv;
   row: FightRow;
   isActive: boolean;
   isDragging: boolean;
@@ -306,7 +342,10 @@ function FightRowView({
   const [open, setOpen] = useState(false);
   const fainted = r.condition === "FNT" || r.hpCurrent <= 0;
   const rule = conditionRule(r.condition);
-  const init = effectiveInit(r.initDice, r.condition, r.heldItemSlug);
+  const init = effectiveInit(r.initDice, r.condition, r.heldItemSlug, r.stages.speed ?? 0);
+  const defDice = Math.max(0, r.defDice + (r.stages.defense ?? 0));
+  const spDefDice = Math.max(0, r.spDefDice + (r.stages["special-defense"] ?? 0));
+  const activeStages = STAGE_KEYS.filter((k) => r.stages[k]);
 
   return (
     <div
@@ -321,7 +360,13 @@ function FightRowView({
       onDrop={onDrop}
     >
       <div className="fight-row-main">
-        <span className="handle" draggable onDragStart={onDragStart} onDragEnd={onDragEnd} title="Ziehen zum Umsortieren">
+        <span
+          className="handle"
+          draggable
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          title="Ziehen zum Umsortieren"
+        >
           ☰
         </span>
 
@@ -346,6 +391,15 @@ function FightRowView({
             </span>
             <TypeBadges types={r.types} />
           </div>
+          {activeStages.length ? (
+            <div className="row" style={{ gap: 4, marginTop: 3 }}>
+              {activeStages.map((k) => (
+                <span key={k} className={`stage-badge ${r.stages[k]! > 0 ? "up" : "down"}`}>
+                  {STAGE_LABEL[k]} {formatStage(r.stages[k]!)}
+                </span>
+              ))}
+            </div>
+          ) : null}
           {r.heldItemName || r.canMega ? (
             <div className="row tiny" style={{ gap: 6, marginTop: 3 }}>
               {r.heldItemName ? (
@@ -354,12 +408,18 @@ function FightRowView({
                   {r.heldItemName}
                 </span>
               ) : null}
-              {r.heldEffect ? <span className="item-effect" style={{ marginTop: 0 }}>{r.heldEffect}</span> : null}
+              {r.heldEffect ? (
+                <span className="item-effect" style={{ marginTop: 0 }}>
+                  {r.heldEffect}
+                </span>
+              ) : null}
               {r.canMega ? (
                 <button
                   type="button"
                   className="btn-sm btn-primary"
-                  onClick={() => window.confirm(`${r.name} mega-entwickeln?`) && run(() => megaEvolvePokemon(r.pokemonId))}
+                  onClick={() =>
+                    window.confirm(`${r.name} mega-entwickeln?`) && run(() => megaEvolvePokemon(r.pokemonId))
+                  }
                 >
                   💎 Mega
                 </button>
@@ -398,11 +458,14 @@ function FightRowView({
         </div>
 
         <div>
-          <DefenseRoll defDice={r.defDice} spDefDice={r.spDefDice} />
+          <DefenseRoll defDice={defDice} spDefDice={spDefDice} />
           {r.defBonus ? <div className="tiny item-bonus">inkl. {r.defBonus}</div> : null}
         </div>
 
-        <div className="init" title={init !== r.initDice ? `Init ${r.initDice}, durch Status/Item ${init}` : "Init-Würfel"}>
+        <div
+          className="init"
+          title={init !== r.initDice ? `Init ${r.initDice}, durch Status/Item/Stufe ${init}` : "Init-Würfel"}
+        >
           <span className="pixel">
             {init !== r.initDice ? <s className="muted">{r.initDice}</s> : null} {init}
           </span>
@@ -412,7 +475,7 @@ function FightRowView({
         <div className="stack" style={{ gap: 4, justifyItems: "end" }}>
           <div className="row" style={{ gap: 4 }}>
             <button type="button" className="btn-sm" onClick={() => setOpen((o) => !o)}>
-              {open ? "▲ Attacken" : "▼ Attacken"}
+              {open ? "▲ Details" : "▼ Details"}
             </button>
             {!isActive ? (
               <button
@@ -438,12 +501,12 @@ function FightRowView({
               ✕
             </button>
           </div>
-
         </div>
       </div>
 
       {open ? (
         <div className="fight-row-details">
+          <StageEditor row={r} run={run} setRows={setRows} />
           <table className="data-table">
             <thead>
               <tr>
@@ -473,7 +536,10 @@ function FightRowView({
                   </td>
                   <td title={m.damageClass}>{CLASS_ICON[m.damageClass] ?? "?"}</td>
                   <td>
-                    <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, r.condition, r.heldItemSlug)} />
+                    <PowerCell
+                      powerDice={m.powerDice}
+                      effective={effectivePowerDice(m, r.condition, r.heldItemSlug, { env, stages: r.stages })}
+                    />
                   </td>
                   <td>{m.accuracyDc == null ? "–" : `DC ${m.accuracyDc}`}</td>
                   <td className="tiny muted">{m.flavorText ?? ""}</td>
@@ -483,6 +549,128 @@ function FightRowView({
           </table>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Wetter & Feld: Auswahl für die Spielleitung, Effekte für alle sichtbar. */
+function BattleEnvBar({
+  env,
+  onChange,
+  pending,
+}: {
+  env: BattleEnv;
+  onChange: (patch: { weather?: string; terrain?: string }) => void;
+  pending: boolean;
+}) {
+  const w = weatherRule(env.weather);
+  const t = terrainRule(env.terrain);
+  return (
+    <div className="panel env-bar">
+      <div className="row" style={{ gap: 10 }}>
+        <label className="row small" style={{ gap: 4 }}>
+          Wetter
+          <select
+            value={env.weather ?? "NONE"}
+            disabled={pending}
+            onChange={(e) => onChange({ weather: e.target.value })}
+            aria-label="Wetter"
+          >
+            {Object.entries(WEATHERS).map(([id, r]) => (
+              <option key={id} value={id}>
+                {r.icon} {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="row small" style={{ gap: 4 }}>
+          Feld
+          <select
+            value={env.terrain ?? "NONE"}
+            disabled={pending}
+            onChange={(e) => onChange({ terrain: e.target.value })}
+            aria-label="Feld"
+          >
+            {Object.entries(TERRAINS).map(([id, r]) => (
+              <option key={id} value={id}>
+                {r.icon} {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {w.summary || t.summary ? (
+        <div className="env-effects">
+          {w.summary ? (
+            <div>
+              {w.icon} <b>{w.label}:</b> {w.summary}
+            </div>
+          ) : null}
+          {t.summary ? (
+            <div>
+              {t.icon} <b>{t.label}:</b> {t.summary}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Statuswert-Stufen (z. B. nach Schwerttanz): ±1 Würfel pro Stufe, max. ±3. */
+function StageEditor({ row: r, run, setRows }: { row: FightRow; run: Run; setRows: SetRows }) {
+  const change = (stat: StageKey, delta: number) => {
+    const v = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, (r.stages[stat] ?? 0) + delta));
+    if (v === (r.stages[stat] ?? 0)) return;
+    setRows((prev) => prev.map((x) => (x.entryId === r.entryId ? { ...x, stages: { ...x.stages, [stat]: v } } : x)));
+    run(() => changeFightStage({ entryId: r.entryId, stat, delta }));
+  };
+  const reset = () => {
+    setRows((prev) => prev.map((x) => (x.entryId === r.entryId ? { ...x, stages: {} } : x)));
+    run(() => changeFightStage({ entryId: r.entryId, reset: true }));
+  };
+  const any = STAGE_KEYS.some((k) => r.stages[k]);
+  return (
+    <div className="stage-editor">
+      <span className="small muted">Stufen</span>
+      {STAGE_KEYS.map((k) => {
+        const v = r.stages[k] ?? 0;
+        return (
+          <span key={k} className="stage-cell">
+            <span className="small">{STAGE_LABEL[k]}</span>
+            <button
+              type="button"
+              className="btn-sm"
+              onClick={() => change(k, -1)}
+              disabled={v <= -MAX_STAGE}
+              aria-label={`${STAGE_LABEL[k]} senken`}
+            >
+              −
+            </button>
+            <b
+              className={v > 0 ? "stage-up" : v < 0 ? "stage-down" : "muted"}
+              style={{ minWidth: 22, textAlign: "center" }}
+            >
+              {v ? formatStage(v) : "0"}
+            </b>
+            <button
+              type="button"
+              className="btn-sm"
+              onClick={() => change(k, 1)}
+              disabled={v >= MAX_STAGE}
+              aria-label={`${STAGE_LABEL[k]} erhöhen`}
+            >
+              +
+            </button>
+          </span>
+        );
+      })}
+      {any ? (
+        <button type="button" className="btn-sm btn-ghost" onClick={reset}>
+          ↺ zurücksetzen
+        </button>
+      ) : null}
+      <span className="tiny muted">±1 Würfel pro Stufe (Atk/SpAtk → Attacken, Def/SpDef → d4, Init)</span>
     </div>
   );
 }

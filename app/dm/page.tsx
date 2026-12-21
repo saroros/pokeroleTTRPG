@@ -8,6 +8,7 @@ import { healTeam } from "@/app/actions/pokemon";
 import HpBar from "@/app/components/HpBar";
 import { TypeBadges } from "@/app/components/TypeBadge";
 import DiceRoller from "@/app/components/DiceRoller";
+import MoneyPanel from "./MoneyPanel";
 import { createTrainer, setTrainerDmOnly } from "@/app/actions/trainer";
 
 const CONDITION_LABEL = Object.fromEntries(CONDITIONS.map((c) => [c.value, c.label]));
@@ -141,6 +142,14 @@ export default async function DMPage() {
         </div>
 
         <aside className="side-stack">
+          <MoneyPanel
+            trainers={[...players, ...dmTrainers].map((t) => ({
+              slug: t.slug,
+              name: t.name,
+              money: t.money,
+              dmOnly: t.dmOnly,
+            }))}
+          />
           <section className="panel panel-orange">
             <h3>🔒 Trainer anlegen</h3>
             <p className="tiny muted">Nur für die Spielleitung – Spieler sehen ihn nicht in der Trainerliste.</p>

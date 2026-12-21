@@ -1,3 +1,4 @@
+import { envPowerMod, stagePowerMod, type BattleEnv, type Stages } from "./battle-env";
 import { heldInitMod, heldPowerDiceMod } from "./held-effects";
 
 /**
@@ -84,18 +85,31 @@ export function conditionRule(condition: string | null | undefined): ConditionRu
 
 /** Effektive Schadenswürfel einer Attacke: Status (z. B. Verbrennung) + getragenes Item (mind. 1). */
 export function effectivePowerDice(
-  move: { powerDice: number | null; damageClass: string },
+  move: { powerDice: number | null; damageClass: string; type?: string },
   condition: string | null | undefined,
-  heldSlug?: string | null
+  heldSlug?: string | null,
+  battle?: { env?: BattleEnv; stages?: Stages }
 ): number | null {
   if (!move.powerDice) return move.powerDice;
   const mod = move.damageClass === "physical" ? (conditionRule(condition)?.physicalDiceMod ?? 0) : 0;
-  return Math.max(1, move.powerDice + mod + heldPowerDiceMod(heldSlug, move.damageClass));
+  return Math.max(
+    1,
+    move.powerDice +
+      mod +
+      heldPowerDiceMod(heldSlug, move.damageClass) +
+      envPowerMod(move.type, battle?.env) +
+      stagePowerMod(battle?.stages, move.damageClass)
+  );
 }
 
-/** Effektiver Init-Würfel: Status (z. B. Paralyse halbiert) + getragenes Item (mind. 1). */
-export function effectiveInit(initDice: number, condition: string | null | undefined, heldSlug?: string | null): number {
+/** Effektiver Init-Würfel: Status (z. B. Paralyse halbiert) + getragenes Item + Init-Stufe (mind. 1). */
+export function effectiveInit(
+  initDice: number,
+  condition: string | null | undefined,
+  heldSlug?: string | null,
+  speedStage = 0
+): number {
   const m = conditionRule(condition)?.initMultiplier ?? 1;
   const base = m === 1 ? initDice : Math.max(1, Math.floor(initDice * m));
-  return Math.max(1, base + heldInitMod(heldSlug));
+  return Math.max(1, base + heldInitMod(heldSlug) + speedStage);
 }

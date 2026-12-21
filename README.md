@@ -24,8 +24,14 @@ Live: https://pokerole-ttrpg.vercel.app/
   **Verteidigung**: Buttons „🛡 Def“ / „✨ SpDef“ würfeln pro Punkt einen d4 (3 = −1, 4 = −2 Schaden)
   und zeigen den Abzug direkt an.
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
+- **Wetter & Feld** (Kampf) – Sonne, Regen, Sandsturm, Hagel sowie Elektro-, Gras-, Nebel- und Psychofeld. Effekte
+  stehen für alle sichtbar oben; Attacken-Würfel passen sich an (z. B. Sonne: Feuer +1, Wasser −1), Sandsturm/Hagel
+  (2 Schaden) und Grasfeld (+1 KP) wirken automatisch zu Beginn des Zugs. „Kampf beenden“ setzt alles zurück.
+  Werte anpassen: `lib/battle-env.ts`.
+- **Statuswert-Stufen** (Kampf, „▼ Details“) – Atk, Def, SpAtk, SpDef, Init je −3…+3, ±1 Würfel pro Stufe
+  (Attacken, Verteidigungs-d4, Init inkl. automatischer Neusortierung). Stufen enden, wenn das Pokémon den Kampf verlässt.
 - **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
-  schicken, Teams heilen. Eigene Trainer (Gegner, Arenaleiter, NPCs) anlegen: 🔒 erscheinen sie nur hier, nicht
+  schicken, Teams heilen, **Geld verteilen** (an alle Spieler oder einzelne Trainer, negativ = abziehen). Eigene Trainer (Gegner, Arenaleiter, NPCs) anlegen: 🔒 erscheinen sie nur hier, nicht
   auf der Startseite und nicht in der Shop-Auswahl; per Knopf für die Spieler sichtbar machen oder wieder verstecken.
 - **Shop** (`/shop`) – Trainer wählen, einkaufen; das Geld wird abgezogen, die Items landen im Inventar.
   Die Spielleitung steuert unter `/dm/shop`: Shop offen/zu, Kategorien (Bälle: Poké-, Super-, Hyper- & Meisterball; Tränke, Status-Items, TMs,
