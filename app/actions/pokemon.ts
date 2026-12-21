@@ -116,8 +116,15 @@ export async function updateHpCurrent(formData: FormData): Promise<void> {
     formData
   );
 
-  const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
-  const target = p.delta != null ? mon.hpCurrent + p.delta : (p.hpCurrent ?? mon.hpCurrent);
+  // Delta atomar in der DB anwenden, damit schnelle −/+-Klicks sich nicht überschreiben
+  const mon =
+    p.delta != null
+      ? await db.pokemonInstance.update({
+          where: { id: p.pokemonId },
+          data: { hpCurrent: { increment: p.delta } },
+        })
+      : await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
+  const target = p.delta != null ? mon.hpCurrent : (p.hpCurrent ?? mon.hpCurrent);
   const hpCurrent = Math.max(0, Math.min(target, mon.hpMax));
 
   // Bei 0 KP automatisch KO; beim Heilen aus KO wieder OK

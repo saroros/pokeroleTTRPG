@@ -12,11 +12,11 @@ Live: https://pokerole-ttrpg.vercel.app/
   welche ersetzt wird. Andere Attacken (TM, Tutor) per Freitext.
 - **Entwicklung** – mögliche Entwicklungen inkl. Bedingung („ab Lv 16“, „mit Feuerstein“…). Level, Spitzname,
   Attacken, Modifikatoren und erlittener Schaden bleiben erhalten. Regionalformen werden beibehalten.
-- **Würfeln** – Würfelwerte und Attacken sind klickbar. Gewürfelt wird auf dem Server, jedes Ergebnis landet
-  im gemeinsamen Kampf-Log.
-- **Kampf-Tracker** (`/fight`) – Initiative per Drag & Drop oder „Nach Init sortieren“, Rundenzähler,
-  „Nächster Zug“ (überspringt KO-Pokémon), KP ±/Zustände direkt in der Liste, Attacken mit Ziel würfeln
-  und Schaden mit einem Klick anwenden. Wilde Pokémon hinzufügen und von einem Trainer fangen lassen.
+- **Würfeln (optional)** – auf der Trainerseite sind Würfelwerte und Attacken klickbar, auf der
+  Spielleitungs-Seite gibt es einen freien Würfler – falls mal keine echten Würfel da sind.
+- **Kampf-Übersicht** (`/fight`) – für Spieler & Spielleitung: wer kämpft, wer am Zug ist, wie viele KP. Initiative per Drag & Drop oder „Nach Init sortieren“, Rundenzähler,
+  „Nächster Zug“ (überspringt KO-Pokémon), KP direkt eintippen oder mit −/+ ändern, Zustände,
+  aufklappbare Attacken-Übersicht. Gewürfelt wird am Tisch. Wilde Pokémon hinzufügen und fangen lassen.
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
 - **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
   schicken, Teams heilen.

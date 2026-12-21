@@ -3,18 +3,15 @@ export const dynamic = "force-dynamic";
 import { db } from "@/lib/db";
 import { asMoves, asStats, prettyName } from "@/lib/types";
 import { addWildPokemon } from "@/app/actions/fight";
-import DiceRoller from "@/app/components/DiceRoller";
 import FightBoard, { type FightRow } from "./FightBoard";
-import FightLog from "./FightLog";
 
 export default async function FightPage() {
-  const [config, entries, logs, trainers] = await Promise.all([
+  const [config, entries, trainers] = await Promise.all([
     db.fightConfig.findUnique({ where: { id: "global" } }),
     db.fightEntry.findMany({
       orderBy: { order: "asc" },
       include: { pokemon: { include: { trainer: true } } },
     }),
-    db.fightLog.findMany({ orderBy: { createdAt: "desc" }, take: 80 }),
     db.trainer.findMany({ where: { isNpc: false }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
   ]);
 
@@ -61,8 +58,6 @@ export default async function FightPage() {
         </div>
 
         <aside className="side-stack">
-          <DiceRoller />
-          <FightLog logs={logs.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))} />
 
           <section className="panel panel-orange">
             <h3>🌿 Wildes Pokémon</h3>
