@@ -458,6 +458,26 @@ export const SHOP_CATALOG: CatalogItem[] = [
     "description": ""
   },
   {
+    "slug": "tm-rock-tomb",
+    "name": "TM036 Felsgrab",
+    "category": "tms",
+    "price": 2500,
+    "effect": "tm:rock-tomb",
+    "enabled": true,
+    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/tm-rock.png",
+    "description": ""
+  },
+  {
+    "slug": "tm-body-slam",
+    "name": "TM066 Bodyslam",
+    "category": "tms",
+    "price": 5000,
+    "effect": "tm:body-slam",
+    "enabled": true,
+    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/tm-normal.png",
+    "description": ""
+  },
+  {
     "slug": "tm-close-combat",
     "name": "TM167 Nahkampf",
     "category": "tms",

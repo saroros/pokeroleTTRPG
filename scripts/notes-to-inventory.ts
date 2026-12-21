@@ -9,6 +9,7 @@
  */
 import { db } from "../lib/db";
 import { ensureShopSeeded } from "../lib/shop-seed";
+import { SHOP_CATALOG } from "../lib/shop-catalog";
 
 const APPLY = process.argv.includes("--apply");
 
@@ -97,8 +98,14 @@ function parseSegment(raw: string): { qty: number; name: string } | null {
 }
 
 async function main() {
-  await ensureShopSeeded();
-  const items = await db.shopItem.findMany({ select: { id: true, name: true, slug: true } });
+  // Vorschau liest nur (Katalog aus dem Code), erst --apply legt den Shop in der DB an
+  let items: Item[];
+  if (APPLY) {
+    await ensureShopSeeded();
+    items = await db.shopItem.findMany({ select: { id: true, name: true, slug: true } });
+  } else {
+    items = SHOP_CATALOG.map((c) => ({ id: c.slug, name: c.name, slug: c.slug }));
+  }
   const index = buildIndex(items);
   const trainers = await db.trainer.findMany({ where: { isNpc: false }, orderBy: { name: "asc" } });
 
