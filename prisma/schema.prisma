@@ -40,6 +40,8 @@ model Trainer {
 
   // NPC-Trainer (z. B. "Wilde Pokémon" der Spielleitung) erscheinen nicht in der Trainerliste
   isNpc Boolean @default(false)
+  // Von der Spielleitung angelegte Trainer (Gegner, Arenaleiter …): nur auf der Spielleitungs-Seite gelistet
+  dmOnly Boolean @default(false)
 
   pokemons  PokemonInstance[]
   inventory InventoryItem[]

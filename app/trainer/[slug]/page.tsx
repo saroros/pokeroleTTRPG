@@ -4,7 +4,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { buildShowdownExport } from "@/lib/showdown";
 import { addPokemonToTrainer, healTeam } from "@/app/actions/pokemon";
-import { incrementTrainerLevel } from "@/app/actions/trainer";
+import { incrementTrainerLevel, setTrainerDmOnly } from "@/app/actions/trainer";
 import { addTeamToFight } from "@/app/actions/fight";
 import ItemsBox from "./ItemsBox";
 import CharacterSheetDrawer from "./CharacterSheetDrawer";
@@ -122,6 +122,16 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
             ▲ Level-up
           </button>
         </form>
+        {trainer.dmOnly ? (
+          <form action={setTrainerDmOnly.bind(null, trainer.slug, false)} className="row" style={{ gap: 6 }}>
+            <span className="dm-badge" title="Erscheint nicht auf der Startseite">
+              🔒 nur Spielleitung
+            </span>
+            <button type="submit" className="btn-sm" title="Erscheint dann auf der Startseite für alle">
+              👁 Für Spieler sichtbar machen
+            </button>
+          </form>
+        ) : null}
       </div>
 
       <div className="row" style={{ marginTop: 12 }}>
@@ -214,8 +224,8 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
       ) : null}
 
       <div className="row" style={{ marginTop: 48 }}>
-        <Link href="/">
-          <button type="button">← Zur Startseite</button>
+        <Link href={trainer.dmOnly ? "/dm" : "/"}>
+          <button type="button">{trainer.dmOnly ? "← Zur Spielleitung" : "← Zur Startseite"}</button>
         </Link>
         <span className="spacer" />
         <DeleteTrainerButton trainerSlug={trainer.slug} />

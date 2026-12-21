@@ -25,7 +25,8 @@ Live: https://pokerole-ttrpg.vercel.app/
   und zeigen den Abzug direkt an.
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
 - **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
-  schicken, Teams heilen.
+  schicken, Teams heilen. Eigene Trainer (Gegner, Arenaleiter, NPCs) anlegen: 🔒 erscheinen sie nur hier, nicht
+  auf der Startseite und nicht in der Shop-Auswahl; per Knopf für die Spieler sichtbar machen oder wieder verstecken.
 - **Shop** (`/shop`) – Trainer wählen, einkaufen; das Geld wird abgezogen, die Items landen im Inventar.
   Die Spielleitung steuert unter `/dm/shop`: Shop offen/zu, Kategorien (Bälle: Poké-, Super-, Hyper- & Meisterball; Tränke, Status-Items, TMs,
   Entwicklungs-Items, Mega-Steine, Trage-Items, Sonstiges) ein/aus, Preis für ganze Kategorien oder einzelne

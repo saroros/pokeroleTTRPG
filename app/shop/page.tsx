@@ -17,7 +17,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       include: { items: { where: { enabled: true }, orderBy: [{ sort: "asc" }, { name: "asc" }] } },
     }),
     db.trainer.findMany({
-      where: { isNpc: false },
+      // Spielleitungs-Trainer nur, wenn direkt von ihrer Seite aus geöffnet
+      where: { isNpc: false, OR: [{ dmOnly: false }, ...(trainer ? [{ slug: trainer }] : [])] },
       orderBy: { name: "asc" },
       select: { name: true, slug: true, money: true },
     }),

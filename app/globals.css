@@ -423,3 +423,9 @@ details > summary:hover { color: var(--accent); }
   .fight-row .hp-block { width: 100%; }
   .fight-row-details { padding-left: 12px; }
 }
+
+/* Spielleitungs-Trainer */
+.panel-dm { border-style: dashed; }
+.dm-section-title { grid-column: 1 / -1; margin-top: 18px; }
+.dm-section-title h2 { margin: 0; }
+.dm-badge { font-size: 12px; padding: 2px 8px; border: 1px dashed #aaa; border-radius: 6px; color: #ddd; }

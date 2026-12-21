@@ -6,7 +6,7 @@ import { createTrainer } from "./actions/trainer";
 
 export default async function Home() {
   const trainers = await db.trainer.findMany({
-    where: { isNpc: false },
+    where: { isNpc: false, dmOnly: false },
     orderBy: { createdAt: "desc" },
     include: {
       pokemons: {

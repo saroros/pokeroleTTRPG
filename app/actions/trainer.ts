@@ -21,6 +21,7 @@ export async function createTrainer(formData: FormData): Promise<void> {
       name: z.string().trim().min(1),
       money: z.coerce.number().int().min(0).default(0),
       itemsNote: z.string().default(""),
+      dmOnly: z.string().optional(),
     },
     formData
   );
@@ -33,6 +34,7 @@ export async function createTrainer(formData: FormData): Promise<void> {
       editKey: crypto.randomUUID(),
       money: p.money,
       itemsNote: p.itemsNote,
+      dmOnly: p.dmOnly === "1",
     },
   });
 
@@ -45,10 +47,17 @@ export async function deleteTrainer(formData: FormData): Promise<void> {
   const p = parseForm({ trainerSlug: slug }, formData);
 
   // Pokémon & Kampf-Einträge werden per Cascade mitgelöscht
-  await db.trainer.delete({ where: { slug: p.trainerSlug } });
+  const t = await db.trainer.delete({ where: { slug: p.trainerSlug } });
 
   revalidateTrainerPages();
-  redirect("/");
+  redirect(t.dmOnly ? "/dm" : "/");
+}
+
+/** Trainer für die Spieler sichtbar machen oder verstecken (nur Spielleitung). */
+export async function setTrainerDmOnly(trainerSlug: string, dmOnly: boolean): Promise<void> {
+  const s = slug.parse(trainerSlug);
+  await db.trainer.update({ where: { slug: s }, data: { dmOnly } });
+  revalidateTrainerPages(s);
 }
 
 export async function updateTrainerLevel(formData: FormData): Promise<void> {
