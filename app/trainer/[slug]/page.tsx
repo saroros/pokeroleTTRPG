@@ -11,19 +11,32 @@ import CharacterSheetDrawer from "./CharacterSheetDrawer";
 import DeleteTrainerButton from "./DeleteTrainerButton";
 import ShowdownExportButton from "./ShowdownExportButton";
 import PokemonCard from "./PokemonCard";
+import Inventory from "./Inventory";
+import { ensureShopSeeded } from "@/lib/shop-seed";
+import { displayMonName } from "@/lib/types";
 
 export default async function TrainerPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  await ensureShopSeeded();
 
-  const trainer = await db.trainer.findUnique({
-    where: { slug },
-    include: {
-      pokemons: {
-        orderBy: { createdAt: "desc" },
-        include: { fightEntry: { select: { id: true } } },
+  const [trainer, catalog] = await Promise.all([
+    db.trainer.findUnique({
+      where: { slug },
+      include: {
+        pokemons: {
+          orderBy: { createdAt: "desc" },
+          include: { fightEntry: { select: { id: true } }, heldItem: true },
+        },
+        inventory: {
+          include: { item: { include: { category: true } } },
+        },
       },
-    },
-  });
+    }),
+    db.shopItem.findMany({
+      orderBy: [{ category: { sort: "asc" } }, { sort: "asc" }],
+      select: { id: true, name: true, category: { select: { name: true } } },
+    }),
+  ]);
 
   if (!trainer) {
     return (
@@ -44,6 +57,27 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
   const active = trainer.pokemons.filter((p) => p.status === "ACTIVE");
   const box = trainer.pokemons.filter((p) => p.status === "BOX");
   const dead = trainer.pokemons.filter((p) => p.status === "DEAD");
+
+  const inventory = [...trainer.inventory]
+    .sort((a, b) => a.item.category.sort - b.item.category.sort || a.item.sort - b.item.sort)
+    .map((r) => ({
+      id: r.id,
+      quantity: r.quantity,
+      item: {
+        id: r.item.id,
+        name: r.item.name,
+        spriteUrl: r.item.spriteUrl,
+        effect: r.item.effect,
+        description: r.item.description,
+        categoryName: r.item.category.name,
+      },
+    }));
+  const invMons = [...active, ...box].map((m) => ({
+    id: m.id,
+    name: displayMonName(m),
+    status: m.status,
+    moves: (Array.isArray(m.moves) ? (m.moves as { name: string }[]) : []).map((x) => x.name),
+  }));
 
   return (
     <main>
@@ -109,6 +143,13 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
         </section>
         <ItemsBox trainerSlug={trainer.slug} initialItems={trainer.itemsNote ?? ""} initialMoney={trainer.money ?? 0} />
       </div>
+
+      <Inventory
+        trainerSlug={trainer.slug}
+        inventory={inventory}
+        pokemons={invMons}
+        catalog={catalog.map((c) => ({ id: c.id, name: c.name, categoryName: c.category.name }))}
+      />
 
       <section className="mons-section">
         <div className="row-between">

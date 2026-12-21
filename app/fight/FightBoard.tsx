@@ -12,6 +12,7 @@ import {
   sortFightByInitiative,
 } from "@/app/actions/fight";
 import { updateHpCurrent, updatePokemonCondition } from "@/app/actions/pokemon";
+import { megaEvolvePokemon } from "@/app/actions/shop";
 import HpBar from "@/app/components/HpBar";
 import PowerCell from "@/app/components/PowerCell";
 import DefenseRoll from "@/app/components/DefenseRoll";
@@ -34,6 +35,10 @@ export type FightRow = {
   hpMax: number;
   condition: string;
   conditionTurns: number;
+  heldItemName: string;
+  heldItemSprite: string;
+  isMega: boolean;
+  canMega: boolean;
   initDice: number;
   defDice: number;
   spDefDice: number;
@@ -319,6 +324,7 @@ function FightRowView({
         <div className="who">
           <div className="pixel">
             {isActive ? "▶ " : ""}
+            {r.isMega ? <span className="mega-badge">MEGA</span> : null}
             {r.name}
           </div>
           <div className="row tiny muted" style={{ gap: 6 }}>
@@ -328,6 +334,25 @@ function FightRowView({
             </span>
             <TypeBadges types={r.types} />
           </div>
+          {r.heldItemName || r.canMega ? (
+            <div className="row tiny" style={{ gap: 6, marginTop: 3 }}>
+              {r.heldItemName ? (
+                <span className="row muted" style={{ gap: 3 }}>
+                  {r.heldItemSprite ? <img src={r.heldItemSprite} alt="" width={20} height={20} /> : "🎒"}
+                  {r.heldItemName}
+                </span>
+              ) : null}
+              {r.canMega ? (
+                <button
+                  type="button"
+                  className="btn-sm btn-primary"
+                  onClick={() => window.confirm(`${r.name} mega-entwickeln?`) && run(() => megaEvolvePokemon(r.pokemonId))}
+                >
+                  💎 Mega
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {rule ? (
             <div className="status-hint">
               {rule.icon} {rule.hint}

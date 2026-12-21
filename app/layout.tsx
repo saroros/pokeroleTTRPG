@@ -35,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <div className="topnav-links">
             <Link href="/">Trainer</Link>
             <Link href="/fight">⚔️ Kampf</Link>
+            <Link href="/shop">🛒 Shop</Link>
             <Link href="/dm">🎲 Spielleitung</Link>
           </div>
         </nav>

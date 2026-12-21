@@ -1,4 +1,4 @@
-import type { PokemonInstance } from "@prisma/client";
+import type { PokemonInstance, ShopItem } from "@prisma/client";
 import { diceTier } from "@/lib/rules";
 import {
   asMoves,
@@ -28,8 +28,10 @@ import { AutoSubmitSelect, ConfirmButton } from "@/app/components/FormHelpers";
 import EvolutionPanel from "./EvolutionPanel";
 import PowerCell from "@/app/components/PowerCell";
 import { conditionRule, effectivePowerDice } from "@/lib/conditions";
+import { megaEvolvePokemon, revertMegaPokemon, unequipItem } from "@/app/actions/shop";
+import { megaFormFor } from "@/lib/shop";
 
-type Mon = PokemonInstance & { fightEntry?: { id: string } | null };
+type Mon = PokemonInstance & { fightEntry?: { id: string } | null; heldItem?: ShopItem | null };
 
 const STATUS_LABEL = { ACTIVE: "⭐ Team", BOX: "🖥️ Box", DEAD: "💀 Tot" } as const;
 const CLASS_ICON: Record<string, string> = { physical: "⚔️", special: "✨", status: "🌀" };
@@ -219,6 +221,50 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
   );
 }
 
+function HeldItem({ mon }: { mon: Mon }) {
+  const held = mon.heldItem;
+  const canMega = !mon.megaBase && !!megaFormFor(held?.effect, mon.speciesName);
+
+  return (
+    <div className="section row-between held-item">
+      <div className="row" style={{ gap: 6 }}>
+        <span className="small muted">Item</span>
+        {held ? (
+          <span className="row" style={{ gap: 4 }} title={held.description}>
+            {held.spriteUrl ? <img src={held.spriteUrl} alt="" width={26} height={26} /> : null}
+            <b className="small">{held.name}</b>
+          </span>
+        ) : (
+          <span className="small muted">— (im Inventar „Tragen“)</span>
+        )}
+      </div>
+      <div className="row" style={{ gap: 4 }}>
+        {held && !mon.megaBase ? (
+          <form action={unequipItem.bind(null, mon.id)}>
+            <button type="submit" className="btn-sm btn-ghost" title="Zurück ins Inventar">
+              Ablegen
+            </button>
+          </form>
+        ) : null}
+        {canMega ? (
+          <form action={megaEvolvePokemon.bind(null, mon.id)}>
+            <button type="submit" className="btn-sm btn-primary">
+              💎 Mega-Entwickeln
+            </button>
+          </form>
+        ) : null}
+        {mon.megaBase ? (
+          <form action={revertMegaPokemon.bind(null, mon.id)}>
+            <button type="submit" className="btn-sm" title="Endet sonst automatisch mit „Kampf beenden“">
+              ↩ Zurückverwandeln
+            </button>
+          </form>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export default function PokemonCard({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
   const types = (Array.isArray(mon.types) ? mon.types : []) as string[];
 
@@ -261,6 +307,7 @@ export default function PokemonCard({ trainerSlug, mon }: { trainerSlug: string;
       <div className="card-header" style={{ marginTop: 6 }}>
         {mon.spriteUrl ? <img src={mon.spriteUrl} alt={mon.speciesName} width={72} height={72} /> : null}
         <div className="pokemon-name">
+          {mon.megaBase ? <span className="mega-badge">MEGA</span> : null}
           {mon.nickname || prettyName(mon.speciesName)}
           {mon.nickname ? <span className="species">{prettyName(mon.speciesName)}</span> : null}
         </div>
@@ -339,9 +386,11 @@ export default function PokemonCard({ trainerSlug, mon }: { trainerSlug: string;
         <HpBar current={mon.hpCurrent} max={mon.hpMax} />
       </div>
 
+      <HeldItem mon={mon} />
+
       <StatTable trainerSlug={trainerSlug} mon={mon} />
       <Moves trainerSlug={trainerSlug} mon={mon} />
-      <EvolutionPanel trainerSlug={trainerSlug} pokemonId={mon.id} level={mon.level} />
+      {!mon.megaBase ? <EvolutionPanel trainerSlug={trainerSlug} pokemonId={mon.id} level={mon.level} /> : null}
 
       <div className="section">
         <form action={updatePokemonNotes} className="stack">

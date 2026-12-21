@@ -1,4 +1,5 @@
 import { StatKey, diceTier, accuracyToDC } from "./rules";
+import { SHOP_CATALOG } from "./shop-catalog";
 
 const POKEAPI = "https://pokeapi.co/api/v2";
 
@@ -248,6 +249,8 @@ export type EvolutionOption = {
   minLevel: number | null;
   /** Lesbare Bedingung, z. B. "ab Lv 16" oder "mit Feuerstein". */
   condition: string;
+  /** Benötigtes Item (Slug), z. B. "fire-stone" oder getragenes "metal-coat" */
+  item: string | null;
 };
 
 async function fetchJson<T>(url: string, revalidate = 60 * 60 * 24): Promise<T> {
@@ -259,15 +262,19 @@ async function fetchJson<T>(url: string, revalidate = 60 * 60 * 24): Promise<T> 
 const pretty = (n: string) =>
   n.split("-").map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p)).join(" ");
 
+// Deutsche Item-Namen aus dem Shop-Katalog (z. B. fire-stone -> Feuerstein)
+const ITEM_NAMES = new Map(SHOP_CATALOG.map((i) => [i.slug, i.name]));
+const itemName = (slug: string) => ITEM_NAMES.get(slug) ?? pretty(slug);
+
 function describeEvolution(d: EvolutionDetail | undefined): string {
   if (!d) return "Spezielle Bedingung";
   const parts: string[] = [];
   const trigger = d.trigger?.name;
 
   if (d.min_level) parts.push(`ab Lv ${d.min_level}`);
-  if (trigger === "use-item" && d.item) parts.push(`mit ${pretty(d.item.name)}`);
+  if (trigger === "use-item" && d.item) parts.push(`mit ${itemName(d.item.name)}`);
   if (trigger === "trade") parts.push("durch Tausch");
-  if (d.held_item) parts.push(`hält ${pretty(d.held_item.name)}`);
+  if (d.held_item) parts.push(`trägt ${itemName(d.held_item.name)}`);
   if (d.min_happiness) parts.push("hohe Freundschaft");
   if (d.min_affection) parts.push("hohe Zuneigung");
   if (d.known_move) parts.push(`kennt ${pretty(d.known_move.name)}`);
@@ -312,6 +319,7 @@ export async function getEvolutionOptions(pokemonName: string): Promise<Evolutio
       speciesName: next.species.name,
       minLevel: best?.min_level ?? null,
       condition: describeEvolution(best),
+      item: best?.item?.name ?? best?.held_item?.name ?? null,
     };
   });
 }

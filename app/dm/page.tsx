@@ -12,7 +12,7 @@ import DiceRoller from "@/app/components/DiceRoller";
 const CONDITION_LABEL = Object.fromEntries(CONDITIONS.map((c) => [c.value, c.label]));
 
 export default async function DMPage() {
-  const [trainers, fightCount, config] = await Promise.all([
+  const [trainers, fightCount, config, shopCats] = await Promise.all([
     db.trainer.findMany({
       where: { isNpc: false },
       orderBy: { name: "asc" },
@@ -26,7 +26,9 @@ export default async function DMPage() {
     }),
     db.fightEntry.count(),
     db.fightConfig.findUnique({ where: { id: "global" } }),
+    db.shopCategory.findMany({ select: { enabled: true } }),
   ]);
+  const shopStats = { categories: shopCats.filter((c) => c.enabled).length, totalCategories: shopCats.length };
 
   return (
     <main>
@@ -104,6 +106,18 @@ export default async function DMPage() {
         </div>
 
         <aside className="side-stack">
+          <section className="panel panel-purple">
+            <h3>🛒 Shop</h3>
+            <p className="small">
+              {config?.shopOpen ?? true ? "✅ geöffnet" : "⛔ geschlossen"} · {shopStats.categories} von{" "}
+              {shopStats.totalCategories} Kategorien sichtbar
+            </p>
+            <Link href="/dm/shop">
+              <button type="button" className="btn-primary" style={{ marginTop: 8 }}>
+                Shop verwalten →
+              </button>
+            </Link>
+          </section>
           <DiceRoller />
         </aside>
       </div>

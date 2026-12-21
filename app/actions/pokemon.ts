@@ -20,6 +20,7 @@ import {
 import { buildPokemonData } from "@/lib/pokemon-factory";
 import { repositionInFight } from "@/lib/fight-order";
 import { conditionRule } from "@/lib/conditions";
+import { baseSpeciesName } from "@/lib/mega";
 import { asMoves, asStats, prettyName, STAT_KEYS } from "@/lib/types";
 
 const statusEnum = z.enum(["ACTIVE", "BOX", "DEAD"]);
@@ -163,7 +164,7 @@ export async function updateLevel(formData: FormData): Promise<void> {
   const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
   const level = Math.max(1, Math.min(100, p.delta != null ? mon.level + p.delta : (p.level ?? mon.level)));
 
-  const poke = await fetchPokemonByName(mon.speciesName);
+  const poke = await fetchPokemonByName(baseSpeciesName(mon));
   const availableMoves = levelUpMovesAtOrBelowLevel(poke, level);
 
   await db.pokemonInstance.update({ where: { id: mon.id }, data: { level, availableMoves } });
@@ -275,6 +276,7 @@ export type EvolutionResult =
 export async function getEvolutionOptions(pokemonId: string): Promise<EvolutionResult> {
   try {
     const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: pokemonId } });
+    if (mon.megaBase) return { ok: false, error: "Erst die Mega-Entwicklung zurücknehmen." };
     const options = await fetchEvolutionOptions(mon.speciesName);
     return { ok: true, options, level: mon.level };
   } catch (e) {
@@ -289,11 +291,16 @@ export async function getEvolutionOptions(pokemonId: string): Promise<EvolutionR
 export async function evolvePokemon(formData: FormData): Promise<void> {
   const p = parseForm({ trainerSlug: slug, pokemonId: id, targetSpecies: z.string().min(1) }, formData);
 
-  const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
+  const mon = await db.pokemonInstance.findUniqueOrThrow({
+    where: { id: p.pokemonId },
+    include: { heldItem: true },
+  });
+  if (mon.megaBase) throw new Error("Erst die Mega-Entwicklung zurücknehmen.");
 
   // Nur echte nächste Entwicklungen zulassen
   const options = await fetchEvolutionOptions(mon.speciesName);
-  if (!options.some((o) => o.speciesName === p.targetSpecies)) {
+  const option = options.find((o) => o.speciesName === p.targetSpecies);
+  if (!option) {
     throw new Error(`${prettyName(mon.speciesName)} kann sich nicht zu ${prettyName(p.targetSpecies)} entwickeln.`);
   }
 
@@ -323,6 +330,21 @@ export async function evolvePokemon(formData: FormData): Promise<void> {
       availableMoves: levelUpMovesAtOrBelowLevel(poke, mon.level),
     },
   });
+
+  // Benötigtes Item verbrauchen: getragen oder aus dem Inventar
+  if (option.item) {
+    if (mon.heldItem?.slug === option.item) {
+      await db.pokemonInstance.update({ where: { id: mon.id }, data: { heldItemId: null } });
+    } else {
+      const inv = await db.inventoryItem.findFirst({
+        where: { trainerId: mon.trainerId, item: { slug: option.item }, quantity: { gt: 0 } },
+      });
+      if (inv) {
+        if (inv.quantity <= 1) await db.inventoryItem.delete({ where: { id: inv.id } });
+        else await db.inventoryItem.update({ where: { id: inv.id }, data: { quantity: { decrement: 1 } } });
+      }
+    }
+  }
 
   await db.fightLog.create({
     data: {

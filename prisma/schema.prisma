@@ -41,7 +41,8 @@ model Trainer {
   // NPC-Trainer (z. B. "Wilde Pokémon" der Spielleitung) erscheinen nicht in der Trainerliste
   isNpc Boolean @default(false)
 
-  pokemons PokemonInstance[]
+  pokemons  PokemonInstance[]
+  inventory InventoryItem[]
 }
 
 model PokemonInstance {
@@ -80,6 +81,13 @@ model PokemonInstance {
   updatedAt DateTime @updatedAt
 
   fightEntry FightEntry? @relation("PokemonFightEntry")
+
+  // Getragenes Item (z. B. Mega-Stein)
+  heldItemId String?
+  heldItem   ShopItem? @relation("HeldItem", fields: [heldItemId], references: [id], onDelete: SetNull)
+
+  // Gesetzt, solange das Pokémon mega-entwickelt ist: Daten der Basisform zum Zurückverwandeln
+  megaBase Json?
 }
 
 model FightEntry {
@@ -106,6 +114,9 @@ model FightConfig {
   // Hinweis zum aktuellen Zug (z. B. erlittener Statusschaden), sichtbar für alle
   turnNote           String   @default("")
 
+  // Shop geöffnet (Spielleitung)
+  shopOpen           Boolean  @default(true)
+
   updatedAt          DateTime @updatedAt
 }
 
@@ -117,4 +128,45 @@ model FightLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model ShopCategory {
+  id      String     @id // z. B. "balls", "potions"
+  name    String
+  enabled Boolean    @default(true)
+  sort    Int        @default(0)
+  items   ShopItem[]
+}
+
+model ShopItem {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  name        String
+  categoryId  String
+  category    ShopCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  price       Int          @default(0)
+  enabled     Boolean      @default(true)
+  // heal:7 | revive:50 | cure:PSN,TOX | cure:ALL | tm:<move> | mega:<form> | leer
+  effect      String       @default("")
+  spriteUrl   String       @default("")
+  description String       @default("")
+  custom      Boolean      @default(false)
+  sort        Int          @default(0)
+
+  inventory InventoryItem[]
+  heldBy    PokemonInstance[] @relation("HeldItem")
+
+  @@index([categoryId])
+}
+
+model InventoryItem {
+  id        String   @id @default(cuid())
+  trainerId String
+  trainer   Trainer  @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  itemId    String
+  item      ShopItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@unique([trainerId, itemId])
 }

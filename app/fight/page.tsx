@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { db } from "@/lib/db";
 import { asMoves, asStats, prettyName } from "@/lib/types";
+import { megaFormFor } from "@/lib/shop";
 import { addWildPokemon } from "@/app/actions/fight";
 import FightBoard, { type FightRow } from "./FightBoard";
 
@@ -10,7 +11,7 @@ export default async function FightPage() {
     db.fightConfig.findUnique({ where: { id: "global" } }),
     db.fightEntry.findMany({
       orderBy: { order: "asc" },
-      include: { pokemon: { include: { trainer: true } } },
+      include: { pokemon: { include: { trainer: true, heldItem: true } } },
     }),
   ]);
 
@@ -31,6 +32,10 @@ export default async function FightPage() {
       hpMax: mon.hpMax,
       condition: mon.condition,
       conditionTurns: mon.conditionTurns,
+      heldItemName: mon.heldItem?.name ?? "",
+      heldItemSprite: mon.heldItem?.spriteUrl ?? "",
+      isMega: !!mon.megaBase,
+      canMega: !mon.megaBase && !!megaFormFor(mon.heldItem?.effect, mon.speciesName),
       initDice: asStats(mon.diceStats).speed,
       defDice: asStats(mon.diceStats).defense,
       spDefDice: asStats(mon.diceStats)["special-defense"],

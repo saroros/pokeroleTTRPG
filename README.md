@@ -26,6 +26,15 @@ Live: https://pokerole-ttrpg.vercel.app/
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
 - **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
   schicken, Teams heilen.
+- **Shop** (`/shop`) – Trainer wählen, einkaufen; das Geld wird abgezogen, die Items landen im Inventar.
+  Die Spielleitung steuert unter `/dm/shop`: Shop offen/zu, Kategorien (Bälle, Tränke, Status-Items, TMs,
+  Entwicklungs-Items, Mega-Steine, Trage-Items, Sonstiges) ein/aus, Preis für ganze Kategorien oder einzelne
+  Items, eigene Items anlegen. Start-Katalog mit deutschen Namen & Bildern aus der PokéAPI (`lib/shop-catalog.ts`).
+- **Inventar** (Trainerseite) – Anzahl +/🗑, Tränke & Status-Items am Pokémon anwenden (werden automatisch
+  abgezogen), TMs beibringen, Items tragen lassen. Entwicklungs-Items werden beim Entwickeln verbraucht.
+- **Getragenes Item & Mega** – jedes Pokémon hat einen Item-Slot. Mit passendem Mega-Stein „💎 Mega-Entwickeln“
+  (auch im Kampf); „Kampf beenden“ verwandelt automatisch zurück.
+- **Showdown-Export** – inkl. `@ Item`, EVs 84 überall & IVs 31; Mega-Pokémon als Basisform.
 
 Es gibt bewusst kein Login – der Link wird nur in der Gruppe geteilt.
 

@@ -73,14 +73,18 @@ export async function updateTrainerItemsAndMoney(formData: FormData): Promise<vo
   const p = parseForm(
     {
       trainerSlug: slug,
-      itemsNote: z.string().default(""),
-      money: z.coerce.number().int().default(0),
+      itemsNote: z.string().optional(),
+      money: z.coerce.number().int().optional(),
     },
     formData
   );
+  // Nur geänderte Felder speichern (sonst überschreibt ein offener Tab z. B. Geld nach einem Shop-Kauf)
   await db.trainer.update({
     where: { slug: p.trainerSlug },
-    data: { itemsNote: p.itemsNote, money: p.money },
+    data: {
+      ...(p.itemsNote != null ? { itemsNote: p.itemsNote } : {}),
+      ...(p.money != null ? { money: p.money } : {}),
+    },
   });
   revalidateTrainerPages(p.trainerSlug);
 }

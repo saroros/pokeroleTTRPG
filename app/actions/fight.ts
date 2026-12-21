@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { id, parseForm, revalidateTrainerPages, slug } from "@/lib/action-utils";
 import { buildPokemonData } from "@/lib/pokemon-factory";
 import { asStats, displayMonName } from "@/lib/types";
 import { conditionRule, effectiveInit, turnHintFor } from "@/lib/conditions";
+import { revertMega } from "@/lib/mega";
 
 const CONFIG_ID = "global";
 const NPC_SLUG = "wilde-pokemon";
@@ -259,6 +261,13 @@ export async function resetFight(): Promise<void> {
 /** Beendet den Kampf: alle Einträge raus, wilde Pokémon gelöscht, Log geleert. */
 export async function endFight(): Promise<void> {
   await getConfig();
+  // Mega-Entwicklungen enden mit dem Kampf
+  const megas = await db.pokemonInstance.findMany({
+    where: { fightEntry: { isNot: null }, trainer: { isNpc: false }, NOT: { megaBase: { equals: Prisma.DbNull } } },
+    select: { id: true },
+  });
+  for (const m of megas) await revertMega(m.id);
+
   await db.$transaction([
     db.pokemonInstance.deleteMany({ where: { trainer: { isNpc: true }, fightEntry: { isNot: null } } }),
     db.fightEntry.deleteMany({}),
