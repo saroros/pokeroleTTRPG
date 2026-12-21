@@ -32,6 +32,8 @@ export default async function FightPage() {
       condition: mon.condition,
       conditionTurns: mon.conditionTurns,
       initDice: asStats(mon.diceStats).speed,
+      defDice: asStats(mon.diceStats).defense,
+      spDefDice: asStats(mon.diceStats)["special-defense"],
       moves: asMoves(mon.moves).map((m) => ({
         name: m.name,
         type: m.type,

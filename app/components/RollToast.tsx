@@ -27,9 +27,9 @@ export function RollProvider({ children }: { children: React.ReactNode }) {
   }, [result, stamp]);
 
   const big = result
-    ? result.hit === false
+    ? result.big ?? (result.hit === false
       ? "Daneben"
-      : result.finalDamage ?? result.damage ?? result.title.match(/(-?\d+)\s*$/)?.[1] ?? null
+      : result.finalDamage ?? result.damage ?? result.title.match(/(-?\d+)\s*$/)?.[1] ?? null)
     : null;
 
   return (

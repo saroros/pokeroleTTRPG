@@ -89,7 +89,9 @@ function StatTable({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
           ))}
         </tbody>
       </table>
-      <div className="hint">Auf einen Würfelwert klicken, um ihn als Wurf (Anzahl d6) zu würfeln.</div>
+      <div className="hint">
+        Würfelwert anklicken zum Würfeln: Atk/SpAtk/Init als d6, Def/SpDef als Verteidigung (d4: 3 = −1, 4 = −2 Schaden).
+      </div>
     </div>
   );
 }

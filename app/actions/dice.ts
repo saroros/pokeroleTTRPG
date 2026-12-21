@@ -5,10 +5,12 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { effectivenessLabel, rollDice, sum } from "@/lib/dice";
 import { asMoves, asStats, displayMonName, prettyName, STAT_LABEL } from "@/lib/types";
-import type { StatKey } from "@/lib/rules";
+import { DEFENSE_DIE, defenseReduction, type StatKey } from "@/lib/rules";
 
 export type RollResult = {
   title: string;
+  /** Grosse Zahl im Popup (sonst aus dem Titel abgeleitet) */
+  big?: string;
   lines: string[];
   hit?: boolean;
   crit?: boolean;
@@ -125,6 +127,20 @@ export async function rollStat(input: { pokemonId: string; statKey: StatKey }): 
 
   const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
   const n = asStats(mon.diceStats)[p.statKey];
+
+  // Verteidigung: pro Punkt ein d4 → Schadensreduktion
+  if (p.statKey === "defense" || p.statKey === "special-defense") {
+    const rolls = rollDice(n, DEFENSE_DIE);
+    const reduction = defenseReduction(rolls);
+    const result: RollResult = {
+      title: `${displayMonName(mon)} verteidigt (${STAT_LABEL[p.statKey]}): −${reduction} Schaden`,
+      big: `−${reduction}`,
+      lines: [`${n}d4 = [${rolls.join(", ")}] → 3 = −1, 4 = −2 → −${reduction}`],
+    };
+    await log("roll", result);
+    return result;
+  }
+
   const dice = rollDice(n, 6);
   const total = sum(dice);
   const result: RollResult = {

@@ -14,6 +14,7 @@ import {
 import { updateHpCurrent, updatePokemonCondition } from "@/app/actions/pokemon";
 import HpBar from "@/app/components/HpBar";
 import PowerCell from "@/app/components/PowerCell";
+import DefenseRoll from "@/app/components/DefenseRoll";
 import { TypeBadge, TypeBadges } from "@/app/components/TypeBadge";
 import { CONDITIONS, prettyName } from "@/lib/types";
 import { conditionRule, effectiveInit, effectivePowerDice } from "@/lib/conditions";
@@ -34,6 +35,8 @@ export type FightRow = {
   condition: string;
   conditionTurns: number;
   initDice: number;
+  defDice: number;
+  spDefDice: number;
   moves: {
     name: string;
     type: string;
@@ -355,6 +358,8 @@ function FightRowView({
           </div>
           <HpBar current={r.hpCurrent} max={r.hpMax} />
         </div>
+
+        <DefenseRoll defDice={r.defDice} spDefDice={r.spDefDice} />
 
         <div className="init" title={init !== r.initDice ? `Init ${r.initDice}, durch Status ${init}` : "Init-Würfel"}>
           <span className="pixel">

@@ -61,3 +61,17 @@ export function computeDiceStats(
 
   return { diceStats: dice, scaledHp, hpMax };
 }
+
+/**
+ * Schadensreduktion durch Verteidigung: pro Punkt Def/SpDef ein d4.
+ * 1–2 = nichts, 3 = −1 Schaden, 4 = −2 Schaden.
+ */
+export const DEFENSE_DIE = 4;
+export function defenseReductionForDie(value: number): number {
+  if (value >= 4) return 2;
+  if (value === 3) return 1;
+  return 0;
+}
+export function defenseReduction(rolls: number[]): number {
+  return rolls.reduce((sum, v) => sum + defenseReductionForDie(v), 0);
+}

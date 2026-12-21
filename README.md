@@ -21,6 +21,8 @@ Live: https://pokerole-ttrpg.vercel.app/
   schweres Gift 2, 3, 4 …). Paralyse halbiert Init und ordnet das Pokémon automatisch neu ein,
   Verbrennung −1 Würfel auf physische Attacken, Erinnerungen für Paralyse-, Aufwach- (d20 ≥ 11)
   und Auftau-Wurf. Alle Zahlen & Texte anpassbar in `lib/conditions.ts`.
+  **Verteidigung**: Buttons „🛡 Def“ / „✨ SpDef“ würfeln pro Punkt einen d4 (3 = −1, 4 = −2 Schaden)
+  und zeigen den Abzug direkt an.
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
 - **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
   schicken, Teams heilen.
@@ -36,6 +38,7 @@ Es gibt bewusst kein Login – der Link wird nur in der Gruppe geteilt.
 | Treffer | 1d20 ≥ DC; DC = 21 − Genauigkeit/5 (abgerundet auf 10er). 20 = kritisch, 1 = Patzer |
 | Schaden | (Stufe der Attacken-Power)d6. Mit Ziel wird der Typ-Multiplikator als Vorschlag verrechnet |
 | Wert würfeln | (Würfelstufe)d6 |
+| Verteidigung | pro Punkt Def (physisch) bzw. SpDef (speziell) ein d4: 1–2 nichts, 3 = −1, 4 = −2 Schaden |
 
 ## Technik
 
