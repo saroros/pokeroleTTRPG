@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { id, parseForm, revalidateTrainerPages, slug } from "@/lib/action-utils";
 import { buildPokemonData } from "@/lib/pokemon-factory";
 import { asStats, displayMonName } from "@/lib/types";
-import { conditionRule, effectiveInit } from "@/lib/conditions";
+import { conditionRule, effectiveInit, turnHintFor } from "@/lib/conditions";
 
 const CONFIG_ID = "global";
 const NPC_SLUG = "wilde-pokemon";
@@ -223,7 +223,8 @@ async function applyTurnStartEffects(mon: {
         (hpCurrent === 0 ? " – K.O.!" : "")
     );
   }
-  if (rule.turnHint && hpCurrent > 0) notes.push(`${rule.icon} ${rule.turnHint}`);
+  const hint = turnHintFor(rule, turn);
+  if (hint && hpCurrent > 0) notes.push(`${rule.icon} ${hint}`);
   if (rule.physicalDiceMod && hpCurrent > 0) {
     notes.push(`${rule.icon} Physische Attacken: ${String(rule.physicalDiceMod).replace("-", "−")} Schadenswürfel`);
   }

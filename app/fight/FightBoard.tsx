@@ -328,7 +328,7 @@ function FightRowView({
           {rule ? (
             <div className="status-hint">
               {rule.icon} {rule.hint}
-              {r.conditionTurns > 0 ? ` · seit ${r.conditionTurns} Zug${r.conditionTurns > 1 ? "en" : ""}` : ""}
+              {r.conditionTurns > 0 ? ` · seit ${r.conditionTurns} ${r.conditionTurns > 1 ? "Zügen" : "Zug"}` : ""}
             </div>
           ) : null}
         </div>

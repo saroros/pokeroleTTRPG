@@ -6,7 +6,8 @@
  *  - physicalDiceMod: Änderung der Schadenswürfel physischer Attacken (z. B. −1)
  *  - initMultiplier:  Faktor auf den Init-Würfel (z. B. 0.5 = halbiert, gilt auch fürs Sortieren)
  *  - hint:            Kurzer Hinweis, der immer beim Pokémon steht
- *  - turnHint:        Erinnerung, wenn das Pokémon am Zug ist (Würfe macht ihr am Tisch)
+ *  - turnHint:        Erinnerung, wenn das Pokémon am Zug ist (Würfe macht ihr am Tisch).
+ *                     Kann auch eine Funktion des Zugs sein (1 = erster Zug im Zustand).
  */
 export type ConditionRule = {
   name: string;
@@ -16,7 +17,7 @@ export type ConditionRule = {
   physicalDiceMod?: number;
   initMultiplier?: number;
   hint: string;
-  turnHint?: string;
+  turnHint?: string | ((turn: number) => string);
 };
 
 // Fixer Schaden pro Zug (unsere KP sind klein – Prozentschaden wäre zu viel)
@@ -55,8 +56,11 @@ export const CONDITION_RULES: Record<string, ConditionRule> = {
   SLP: {
     name: "Schlaf",
     icon: "💤",
-    hint: `Schläft: kann nicht angreifen · Aufwach-Wurf d20 ≥ ${WAKE_UP_DC}`,
-    turnHint: `Aufwach-Wurf: Spieler würfelt d20 – ab ${WAKE_UP_DC} wacht es auf und kann handeln, sonst schläft es weiter`,
+    hint: `Schläft: kann nicht angreifen · ab dem 2. Zug Aufwach-Wurf d20 ≥ ${WAKE_UP_DC}`,
+    turnHint: (turn) =>
+      turn === 1
+        ? "Schläft – kann diesen Zug nicht handeln. Ab dem nächsten Zug darf für das Aufwachen gewürfelt werden."
+        : `Aufwach-Wurf: Spieler würfelt d20 – ab ${WAKE_UP_DC} wacht es auf und kann handeln, sonst schläft es weiter`,
   },
   FRZ: {
     name: "Einfrieren",
@@ -65,6 +69,12 @@ export const CONDITION_RULES: Record<string, ConditionRule> = {
     turnHint: "Eingefroren – Auftau-Wurf: d20 17–20 → taut auf und kann handeln (20 %)",
   },
 };
+
+/** Erinnerungstext für den Zug (turn = wievielter Zug im Zustand, ab 1). */
+export function turnHintFor(rule: ConditionRule, turn: number): string | null {
+  if (!rule.turnHint) return null;
+  return typeof rule.turnHint === "function" ? rule.turnHint(turn) : rule.turnHint;
+}
 
 export function conditionRule(condition: string | null | undefined): ConditionRule | null {
   return condition ? (CONDITION_RULES[condition] ?? null) : null;
