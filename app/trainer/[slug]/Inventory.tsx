@@ -167,7 +167,8 @@ function InventoryRowView({ row, pokemons }: { row: InvRow; pokemons: InvMon[] }
             <div className="tiny muted">
               {label}
               {tmMove
-                ? ` · wiederverwendbar · ${pokemons.filter(canLearn).length}/${pokemons.length} können sie lernen`
+                ? ` · wiederverwendbar` +
+                  (pokemons.length ? ` · ${pokemons.filter(canLearn).length}/${pokemons.length} können sie lernen` : "")
                 : ""}
             </div>
           ) : null}
