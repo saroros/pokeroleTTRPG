@@ -30,7 +30,7 @@ Live: https://pokerole-ttrpg.vercel.app/
   Die Spielleitung steuert unter `/dm/shop`: Shop offen/zu, Kategorien (Bälle, Tränke, Status-Items, TMs,
   Entwicklungs-Items, Mega-Steine, Trage-Items, Sonstiges) ein/aus, Preis für ganze Kategorien oder einzelne
   Items, eigene Items anlegen. Start-Katalog mit deutschen Namen & Bildern aus der PokéAPI (`lib/shop-catalog.ts`).
-- **Inventar** (Trainerseite) – Anzahl +/🗑, Tränke & Status-Items am Pokémon anwenden (werden automatisch
+- **Inventar** (Trainerseite, Button „🎒 Inventar“ fährt von rechts herein) – Anzahl +/🗑, Tränke & Status-Items am Pokémon anwenden (werden automatisch
   abgezogen), TMs beibringen (TMs bleiben erhalten; nur Pokémon, die die Attacke per TM lernen können),
   Items tragen lassen. Entwicklungs-Items werden beim Entwickeln verbraucht.
 - **Getragenes Item & Mega** – jedes Pokémon hat einen Item-Slot. Mit passendem Mega-Stein „💎 Mega-Entwickeln“

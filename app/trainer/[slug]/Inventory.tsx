@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { addInventoryItem, changeInventoryQuantity, equipItem, applyItemToPokemon } from "@/app/actions/shop";
 import { effectLabel, isUsable, parseEffect } from "@/lib/shop";
@@ -47,16 +47,42 @@ export default function Inventory({
   const catalogGroups = new Map<string, CatalogOption[]>();
   for (const c of catalog) catalogGroups.set(c.categoryName, [...(catalogGroups.get(c.categoryName) ?? []), c]);
 
+  const [open, setOpen] = useState(false);
+  const total = inventory.reduce((n, r) => n + r.quantity, 0);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
-    <section className="panel panel-purple inventory">
-      <div className="row-between">
-        <h2 style={{ margin: 0 }}>🎒 Inventar</h2>
-        <Link href={`/shop?trainer=${trainerSlug}`}>
-          <button type="button" className="btn-primary">
-            🛒 Zum Shop
-          </button>
-        </Link>
-      </div>
+    <>
+      <button type="button" onClick={() => setOpen(true)} title="Inventar öffnen">
+        🎒 Inventar{total ? ` (${total})` : ""}
+      </button>
+
+      <div className={`drawer-overlay${open ? " open" : ""}`} onClick={() => setOpen(false)} />
+
+      <aside className={`drawer inventory${open ? " open" : ""}`} aria-hidden={!open} inert={!open}>
+        <div className="drawer-head">
+          <div className="pixel" style={{ fontSize: 30 }}>
+            🎒 Inventar
+          </div>
+          <div className="row">
+            <Link href={`/shop?trainer=${trainerSlug}`}>
+              <button type="button" className="btn-primary">
+                🛒 Zum Shop
+              </button>
+            </Link>
+            <button type="button" onClick={() => setOpen(false)}>
+              Schliessen
+            </button>
+          </div>
+        </div>
+
+        <div className="drawer-body">
 
       {inventory.length === 0 ? (
         <p className="muted small" style={{ marginTop: 8 }}>
@@ -95,7 +121,9 @@ export default function Inventory({
           + Hinzufügen
         </button>
       </form>
-    </section>
+        </div>
+      </aside>
+    </>
   );
 }
 

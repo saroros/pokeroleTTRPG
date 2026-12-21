@@ -128,6 +128,12 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
           initialBackstory={trainer.backstory}
           initialFavoriteLegendary={trainer.favoriteLegendary}
         />
+        <Inventory
+          trainerSlug={trainer.slug}
+          inventory={inventory}
+          pokemons={invMons}
+          catalog={catalog.map((c) => ({ id: c.id, name: c.name, categoryName: c.category.name }))}
+        />
         <form action={addTeamToFight}>
           <input type="hidden" name="trainerSlug" value={trainer.slug} />
           <button type="submit" title="Alle kampffähigen Team-Pokémon in den Kampf schicken">
@@ -169,13 +175,6 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
         </section>
         <ItemsBox trainerSlug={trainer.slug} initialItems={trainer.itemsNote ?? ""} initialMoney={trainer.money ?? 0} />
       </div>
-
-      <Inventory
-        trainerSlug={trainer.slug}
-        inventory={inventory}
-        pokemons={invMons}
-        catalog={catalog.map((c) => ({ id: c.id, name: c.name, categoryName: c.category.name }))}
-      />
 
       <section className="mons-section">
         <div className="row-between">
