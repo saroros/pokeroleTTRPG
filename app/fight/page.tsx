@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { db } from "@/lib/db";
 import { asMoves, asStats, prettyName } from "@/lib/types";
 import { megaFormFor } from "@/lib/shop";
+import { heldDefenseMods, heldEffectText } from "@/lib/held-effects";
+import { canStillEvolve } from "@/lib/held-triggers";
 import { addWildPokemon } from "@/app/actions/fight";
 import FightBoard, { type FightRow } from "./FightBoard";
 
@@ -15,8 +17,9 @@ export default async function FightPage() {
     }),
   ]);
 
-  const rows: FightRow[] = entries.map((e) => {
+  const rows: FightRow[] = await Promise.all(entries.map(async (e) => {
     const mon = e.pokemon;
+    const defMods = heldDefenseMods(mon.heldItem?.slug, await canStillEvolve(mon));
     return {
       entryId: e.id,
       pokemonId: mon.id,
@@ -34,11 +37,14 @@ export default async function FightPage() {
       conditionTurns: mon.conditionTurns,
       heldItemName: mon.heldItem?.name ?? "",
       heldItemSprite: mon.heldItem?.spriteUrl ?? "",
+      heldItemSlug: mon.heldItem?.slug ?? null,
+      heldEffect: heldEffectText(mon.heldItem),
       isMega: !!mon.megaBase,
       canMega: !mon.megaBase && !!megaFormFor(mon.heldItem?.effect, mon.speciesName),
       initDice: asStats(mon.diceStats).speed,
-      defDice: asStats(mon.diceStats).defense,
-      spDefDice: asStats(mon.diceStats)["special-defense"],
+      defDice: asStats(mon.diceStats).defense + defMods.def,
+      spDefDice: asStats(mon.diceStats)["special-defense"] + defMods.spDef,
+      defBonus: defMods.def + defMods.spDef > 0 ? mon.heldItem?.name ?? "" : "",
       moves: asMoves(mon.moves).map((m) => ({
         name: m.name,
         type: m.type,
@@ -48,7 +54,7 @@ export default async function FightPage() {
         flavorText: m.flavorText ?? null,
       })),
     };
-  });
+  }));
 
   return (
     <main>

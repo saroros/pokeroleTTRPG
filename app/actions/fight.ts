@@ -9,6 +9,8 @@ import { buildPokemonData } from "@/lib/pokemon-factory";
 import { asStats, displayMonName } from "@/lib/types";
 import { conditionRule, effectiveInit, turnHintFor } from "@/lib/conditions";
 import { revertMega } from "@/lib/mega";
+import { HELD_EFFECTS } from "@/lib/held-effects";
+import { applyBerry } from "@/lib/held-triggers";
 
 const CONFIG_ID = "global";
 const NPC_SLUG = "wilde-pokemon";
@@ -142,10 +144,10 @@ export async function reorderFightEntries(entryIds: string[]): Promise<void> {
 
 /** Sortiert nach Init-Würfel (absteigend, Paralyse berücksichtigt), bei Gleichstand nach Basis-Init. */
 export async function sortFightByInitiative(): Promise<void> {
-  const entries = await db.fightEntry.findMany({ include: { pokemon: true } });
+  const entries = await db.fightEntry.findMany({ include: { pokemon: { include: { heldItem: true } } } });
   const sorted = entries.sort((a, b) => {
-    const da = effectiveInit(asStats(a.pokemon.diceStats).speed, a.pokemon.condition);
-    const dbb = effectiveInit(asStats(b.pokemon.diceStats).speed, b.pokemon.condition);
+    const da = effectiveInit(asStats(a.pokemon.diceStats).speed, a.pokemon.condition, a.pokemon.heldItem?.slug);
+    const dbb = effectiveInit(asStats(b.pokemon.diceStats).speed, b.pokemon.condition, b.pokemon.heldItem?.slug);
     if (dbb !== da) return dbb - da;
     return asStats(b.pokemon.baseStats).speed - asStats(a.pokemon.baseStats).speed;
   });
@@ -157,7 +159,7 @@ export async function nextTurn(): Promise<void> {
   const config = await getConfig();
   const entries = await db.fightEntry.findMany({
     orderBy: { order: "asc" },
-    include: { pokemon: true },
+    include: { pokemon: { include: { heldItem: true } } },
   });
   const able = entries.filter((e) => e.pokemon.condition !== "FNT" && e.pokemon.hpCurrent > 0);
   if (able.length === 0) {
@@ -197,8 +199,9 @@ async function trainerSlugById(trainerId: string) {
 }
 
 /**
- * Wendet Status-Effekte zu Beginn des Zugs an (Schaden durch Verbrennung/Gift) und
- * liefert den Hinweistext für alle. Regeln: lib/conditions.ts
+ * Wendet Effekte zu Beginn des Zugs an und liefert den Hinweistext für alle:
+ *  - Status (Verbrennung/Gift …), Regeln: lib/conditions.ts
+ *  - getragenes Item (Überreste, Giftschleim, Beeren, Erinnerungen), Regeln: lib/held-effects.ts
  */
 async function applyTurnStartEffects(mon: {
   id: string;
@@ -208,36 +211,64 @@ async function applyTurnStartEffects(mon: {
   conditionTurns: number;
   hpCurrent: number;
   hpMax: number;
+  types: unknown;
+  heldItem: { slug: string; name: string } | null;
 }): Promise<string> {
   const rule = conditionRule(mon.condition);
-  if (!rule) return "";
+  const held = mon.heldItem ? HELD_EFFECTS[mon.heldItem.slug] : undefined;
+  if (!rule && !held) return "";
 
   const name = displayMonName(mon);
   const turn = mon.conditionTurns + 1;
   const notes: string[] = [];
   let hpCurrent = mon.hpCurrent;
 
-  if (rule.turnDamage) {
+  if (rule?.turnDamage && hpCurrent > 0) {
     const dmg = rule.turnDamage(mon.hpMax, turn);
-    hpCurrent = Math.max(0, mon.hpCurrent - dmg);
+    const before = hpCurrent;
+    hpCurrent = Math.max(0, hpCurrent - dmg);
     notes.push(
-      `${rule.icon} ${name} erleidet ${dmg} Schaden durch ${rule.name} (${mon.hpCurrent} → ${hpCurrent} KP)` +
+      `${rule.icon} ${name} erleidet ${dmg} Schaden durch ${rule.name} (${before} → ${hpCurrent} KP)` +
         (hpCurrent === 0 ? " – K.O.!" : "")
     );
   }
-  const hint = turnHintFor(rule, turn);
-  if (hint && hpCurrent > 0) notes.push(`${rule.icon} ${hint}`);
-  if (rule.physicalDiceMod && hpCurrent > 0) {
-    notes.push(`${rule.icon} Physische Attacken: ${String(rule.physicalDiceMod).replace("-", "−")} Schadenswürfel`);
+
+  // Item: KP pro Zug (Überreste +2, Giftschleim ±2)
+  if (held?.turnHp && hpCurrent > 0) {
+    const types = Array.isArray(mon.types) ? (mon.types as string[]) : [];
+    const change = held.turnHp(types);
+    const before = hpCurrent;
+    hpCurrent = Math.max(0, Math.min(mon.hpMax, hpCurrent + change));
+    if (hpCurrent !== before) {
+      notes.push(
+        `🎒 ${mon.heldItem!.name}: ${name} ${change > 0 ? "+" : "−"}${Math.abs(hpCurrent - before)} KP (${before} → ${hpCurrent})` +
+          (hpCurrent === 0 ? " – K.O.!" : "")
+      );
+    }
   }
+
+  if (rule && hpCurrent > 0) {
+    const hint = turnHintFor(rule, turn);
+    if (hint) notes.push(`${rule.icon} ${hint}`);
+    if (rule.physicalDiceMod) {
+      notes.push(`${rule.icon} Physische Attacken: ${String(rule.physicalDiceMod).replace("-", "−")} Schadenswürfel`);
+    }
+  }
+  if (held?.reminder && hpCurrent > 0) notes.push(`🎒 ${held.reminder}`);
 
   await db.pokemonInstance.update({
     where: { id: mon.id },
     data:
       hpCurrent === 0
         ? { hpCurrent, condition: "FNT", conditionTurns: 0 }
-        : { hpCurrent, conditionTurns: turn },
+        : { hpCurrent, ...(rule ? { conditionTurns: turn } : {}) },
   });
+
+  // Beere, falls die KP jetzt auf der Hälfte oder darunter sind
+  if (hpCurrent < mon.hpCurrent) {
+    const note = await applyBerry({ ...mon, hpCurrent });
+    if (note) notes.push(note);
+  }
 
   return notes.join("\n");
 }

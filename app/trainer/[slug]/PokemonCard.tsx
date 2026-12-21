@@ -30,6 +30,7 @@ import PowerCell from "@/app/components/PowerCell";
 import { conditionRule, effectivePowerDice } from "@/lib/conditions";
 import { megaEvolvePokemon, revertMegaPokemon, unequipItem } from "@/app/actions/shop";
 import { megaFormFor } from "@/lib/shop";
+import { heldDefenseMods, heldEffectText, heldInitMod } from "@/lib/held-effects";
 
 type Mon = PokemonInstance & { fightEntry?: { id: string } | null; heldItem?: ShopItem | null };
 
@@ -45,8 +46,14 @@ function Hidden({ trainerSlug, pokemonId }: { trainerSlug: string; pokemonId: st
   );
 }
 
-function StatTable({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
+function StatTable({ trainerSlug, mon, canEvolve }: { trainerSlug: string; mon: Mon; canEvolve: boolean }) {
   const base = asStats(mon.baseStats);
+  const defMods = heldDefenseMods(mon.heldItem?.slug, canEvolve);
+  const bonus: Partial<Record<string, number>> = {
+    defense: defMods.def,
+    "special-defense": defMods.spDef,
+    speed: heldInitMod(mon.heldItem?.slug),
+  };
   const mods = asStats(mon.statMods);
   const dice = asStats(mon.diceStats);
 
@@ -84,7 +91,14 @@ function StatTable({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
                 {k === "hp" ? (
                   <span className="pixel" style={{ fontSize: 20 }}>{dice[k]}</span>
                 ) : (
-                  <StatRollButton pokemonId={mon.id} statKey={k} dice={dice[k]} />
+                  <span className="row" style={{ gap: 4 }}>
+                    <StatRollButton pokemonId={mon.id} statKey={k} dice={dice[k] + (bonus[k] ?? 0)} />
+                    {bonus[k] ? (
+                      <span className="tiny item-bonus" title={`durch ${mon.heldItem?.name}`}>
+                        +{bonus[k]} 🎒
+                      </span>
+                    ) : null}
+                  </span>
                 )}
               </td>
             </tr>
@@ -155,7 +169,7 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
               </td>
               <td title={m.damageClass}>{CLASS_ICON[m.damageClass] ?? "?"}</td>
               <td>
-                <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, mon.condition)} />
+                <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, mon.condition, mon.heldItem?.slug)} />
               </td>
               <td>{m.accuracyDc == null ? "–" : `DC ${m.accuracyDc}`}</td>
               <td>
@@ -221,12 +235,16 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
   );
 }
 
-function HeldItem({ mon }: { mon: Mon }) {
+function HeldItem({ mon, canEvolve }: { mon: Mon; canEvolve: boolean }) {
   const held = mon.heldItem;
   const canMega = !mon.megaBase && !!megaFormFor(held?.effect, mon.speciesName);
 
+  const effectText = heldEffectText(held) || held?.description || "";
+  const evioliteOff = held?.slug === "eviolite" && !canEvolve;
+
   return (
-    <div className="section row-between held-item">
+    <div className="section held-item">
+     <div className="row-between">
       <div className="row" style={{ gap: 6 }}>
         <span className="small muted">Item</span>
         {held ? (
@@ -261,11 +279,26 @@ function HeldItem({ mon }: { mon: Mon }) {
           </form>
         ) : null}
       </div>
+     </div>
+      {held && effectText ? (
+        <div className="item-effect">
+          🎒 {effectText}
+          {evioliteOff ? " – wirkt nicht: kann sich nicht mehr entwickeln" : ""}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-export default function PokemonCard({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
+export default function PokemonCard({
+  trainerSlug,
+  mon,
+  canEvolve = false,
+}: {
+  trainerSlug: string;
+  mon: Mon;
+  canEvolve?: boolean;
+}) {
   const types = (Array.isArray(mon.types) ? mon.types : []) as string[];
 
   return (
@@ -386,9 +419,9 @@ export default function PokemonCard({ trainerSlug, mon }: { trainerSlug: string;
         <HpBar current={mon.hpCurrent} max={mon.hpMax} />
       </div>
 
-      <HeldItem mon={mon} />
+      <HeldItem mon={mon} canEvolve={canEvolve} />
 
-      <StatTable trainerSlug={trainerSlug} mon={mon} />
+      <StatTable trainerSlug={trainerSlug} mon={mon} canEvolve={canEvolve} />
       <Moves trainerSlug={trainerSlug} mon={mon} />
       {!mon.megaBase ? <EvolutionPanel trainerSlug={trainerSlug} pokemonId={mon.id} level={mon.level} /> : null}
 

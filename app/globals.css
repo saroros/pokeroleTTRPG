@@ -353,6 +353,8 @@ details > summary:hover { color: var(--accent); }
 .admin-items input[type="number"] { width: 90px; }
 .switch { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 13px; }
 .switch input { width: 16px; height: 16px; accent-color: var(--accent); }
+.item-effect { font-size: 12px; color: #d9b8ff; margin-top: 4px; }
+.item-bonus { color: #d9b8ff; font-weight: 600; }
 .turn-marker { font-family: var(--pixel); color: var(--accent); font-size: 22px; }
 
 .fight-log { max-height: 460px; overflow: auto; display: grid; gap: 6px; margin-top: 8px; font-size: 13px; }

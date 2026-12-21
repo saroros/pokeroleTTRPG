@@ -1,3 +1,5 @@
+import { heldInitMod, heldPowerDiceMod } from "./held-effects";
+
 /**
  * Status-Regeln für den Kampf.
  * Hier lassen sich alle Zahlen & Texte an eure Hausregeln anpassen.
@@ -80,18 +82,20 @@ export function conditionRule(condition: string | null | undefined): ConditionRu
   return condition ? (CONDITION_RULES[condition] ?? null) : null;
 }
 
-/** Effektive Schadenswürfel einer Attacke unter Berücksichtigung des Status (mind. 1). */
+/** Effektive Schadenswürfel einer Attacke: Status (z. B. Verbrennung) + getragenes Item (mind. 1). */
 export function effectivePowerDice(
   move: { powerDice: number | null; damageClass: string },
-  condition: string | null | undefined
+  condition: string | null | undefined,
+  heldSlug?: string | null
 ): number | null {
   if (!move.powerDice) return move.powerDice;
   const mod = move.damageClass === "physical" ? (conditionRule(condition)?.physicalDiceMod ?? 0) : 0;
-  return Math.max(1, move.powerDice + mod);
+  return Math.max(1, move.powerDice + mod + heldPowerDiceMod(heldSlug, move.damageClass));
 }
 
-/** Effektiver Init-Würfel unter Berücksichtigung des Status (mind. 1). */
-export function effectiveInit(initDice: number, condition: string | null | undefined): number {
+/** Effektiver Init-Würfel: Status (z. B. Paralyse halbiert) + getragenes Item (mind. 1). */
+export function effectiveInit(initDice: number, condition: string | null | undefined, heldSlug?: string | null): number {
   const m = conditionRule(condition)?.initMultiplier ?? 1;
-  return m === 1 ? initDice : Math.max(1, Math.floor(initDice * m));
+  const base = m === 1 ? initDice : Math.max(1, Math.floor(initDice * m));
+  return Math.max(1, base + heldInitMod(heldSlug));
 }

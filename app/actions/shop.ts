@@ -5,9 +5,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { id, parseForm, revalidateTrainerPages, slug } from "@/lib/action-utils";
 import { parseEffect } from "@/lib/shop";
-import { fetchMoveByName, toStoredMove } from "@/lib/pokeapi";
+import { fetchMoveByName, machineMoves, toStoredMove } from "@/lib/pokeapi";
 import { asMoves, displayMonName, prettyName } from "@/lib/types";
-import { megaEvolve, revertMega } from "@/lib/mega";
+import { baseSpeciesName, megaEvolve, revertMega } from "@/lib/mega";
+import { heldInitMod } from "@/lib/held-effects";
+import { repositionInFight } from "@/lib/fight-order";
 
 function refreshShop(trainerSlug?: string | null) {
   revalidatePath("/shop");
@@ -198,7 +200,7 @@ export async function changeInventoryQuantity(inventoryId: string, delta: number
   refreshShop(trainerSlug);
 }
 
-/** Item an einem Pokémon anwenden (Trank, Status-Heilung, Beleber, TM). Wird dabei verbraucht. */
+/** Item an einem Pokémon anwenden (Trank, Status-Heilung, Beleber, TM). Tränke & Co. werden verbraucht, TMs bleiben. */
 export async function applyItemToPokemon(input: {
   inventoryId: string;
   pokemonId: string;
@@ -256,6 +258,10 @@ export async function applyItemToPokemon(input: {
     case "tm": {
       const moves = asMoves(mon.moves);
       if (moves.some((m) => m.name === effect.move)) return { ok: false, error: `${name} kennt ${prettyName(effect.move)} schon.` };
+      const learnable = await machineMoves(baseSpeciesName(mon));
+      if (!learnable.has(effect.move)) {
+        return { ok: false, error: `${name} kann ${prettyName(effect.move)} nicht per TM lernen.` };
+      }
       const mv = toStoredMove(await fetchMoveByName(effect.move));
       let next = [...moves];
       if (moves.length < 4) next.push(mv);
@@ -270,7 +276,8 @@ export async function applyItemToPokemon(input: {
       return { ok: false, error: `${inv.item.name} kann man nicht anwenden – aber man kann es tragen lassen.` };
   }
 
-  await consumeOne(inv.id);
+  // TMs sind wiederverwendbar – alles andere wird verbraucht
+  if (effect.kind !== "tm") await consumeOne(inv.id);
   refreshShop(inv.trainer.slug);
   return { ok: true, message };
 }
@@ -287,9 +294,16 @@ export async function equipItem(input: { inventoryId: string; pokemonId: string 
   if (mon.trainerId !== inv.trainerId) throw new Error("Pokémon gehört nicht zu diesem Trainer.");
   if (mon.megaBase) throw new Error("Während der Mega-Entwicklung kann das Item nicht gewechselt werden.");
 
+  const oldSlug = mon.heldItemId
+    ? (await db.shopItem.findUnique({ where: { id: mon.heldItemId }, select: { slug: true } }))?.slug
+    : null;
+  const newItem = await db.shopItem.findUniqueOrThrow({ where: { id: inv.itemId }, select: { slug: true, effect: true } });
+  if (parseEffect(newItem.effect).kind === "tm") throw new Error("TMs können nicht getragen werden.");
+
   if (mon.heldItemId) await addToInventory(mon.trainerId, mon.heldItemId, 1);
   await db.pokemonInstance.update({ where: { id: mon.id }, data: { heldItemId: inv.itemId } });
   await consumeOne(inv.id);
+  if (heldInitMod(oldSlug) !== heldInitMod(newItem.slug)) await repositionInFight(mon.id);
   refreshShop(inv.trainer.slug);
 }
 
@@ -297,12 +311,13 @@ export async function equipItem(input: { inventoryId: string; pokemonId: string 
 export async function unequipItem(pokemonId: string): Promise<void> {
   const mon = await db.pokemonInstance.findUniqueOrThrow({
     where: { id: z.string().min(1).parse(pokemonId) },
-    include: { trainer: true },
+    include: { trainer: true, heldItem: true },
   });
   if (!mon.heldItemId) return;
   if (mon.megaBase) throw new Error("Erst die Mega-Entwicklung zurücknehmen.");
   await addToInventory(mon.trainerId, mon.heldItemId, 1);
   await db.pokemonInstance.update({ where: { id: mon.id }, data: { heldItemId: null } });
+  if (heldInitMod(mon.heldItem?.slug)) await repositionInFight(mon.id);
   refreshShop(mon.trainer.slug);
 }
 

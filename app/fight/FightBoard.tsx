@@ -37,6 +37,9 @@ export type FightRow = {
   conditionTurns: number;
   heldItemName: string;
   heldItemSprite: string;
+  heldItemSlug: string | null;
+  heldEffect: string;
+  defBonus: string;
   isMega: boolean;
   canMega: boolean;
   initDice: number;
@@ -165,12 +168,14 @@ export default function FightBoard({
         </button>
       </div>
 
-      {active ? (
+      {active || turnNote ? (
         <div style={{ marginTop: 10 }}>
-          <p>
-            <span className="turn-marker">▶ Am Zug:</span> <b>{active.name}</b>{" "}
-            <span className="muted">({active.trainerName})</span>
-          </p>
+          {active ? (
+            <p>
+              <span className="turn-marker">▶ Am Zug:</span> <b>{active.name}</b>{" "}
+              <span className="muted">({active.trainerName})</span>
+            </p>
+          ) : null}
           {turnNote ? (
             <div className="turn-note">
               {turnNote.split("\n").map((line, i) => (
@@ -296,7 +301,7 @@ function FightRowView({
   const [open, setOpen] = useState(false);
   const fainted = r.condition === "FNT" || r.hpCurrent <= 0;
   const rule = conditionRule(r.condition);
-  const init = effectiveInit(r.initDice, r.condition);
+  const init = effectiveInit(r.initDice, r.condition, r.heldItemSlug);
 
   return (
     <div
@@ -337,11 +342,12 @@ function FightRowView({
           {r.heldItemName || r.canMega ? (
             <div className="row tiny" style={{ gap: 6, marginTop: 3 }}>
               {r.heldItemName ? (
-                <span className="row muted" style={{ gap: 3 }}>
+                <span className="row muted" style={{ gap: 3 }} title={r.heldEffect || undefined}>
                   {r.heldItemSprite ? <img src={r.heldItemSprite} alt="" width={20} height={20} /> : "🎒"}
                   {r.heldItemName}
                 </span>
               ) : null}
+              {r.heldEffect ? <span className="item-effect" style={{ marginTop: 0 }}>{r.heldEffect}</span> : null}
               {r.canMega ? (
                 <button
                   type="button"
@@ -384,9 +390,12 @@ function FightRowView({
           <HpBar current={r.hpCurrent} max={r.hpMax} />
         </div>
 
-        <DefenseRoll defDice={r.defDice} spDefDice={r.spDefDice} />
+        <div>
+          <DefenseRoll defDice={r.defDice} spDefDice={r.spDefDice} />
+          {r.defBonus ? <div className="tiny item-bonus">inkl. {r.defBonus}</div> : null}
+        </div>
 
-        <div className="init" title={init !== r.initDice ? `Init ${r.initDice}, durch Status ${init}` : "Init-Würfel"}>
+        <div className="init" title={init !== r.initDice ? `Init ${r.initDice}, durch Status/Item ${init}` : "Init-Würfel"}>
           <span className="pixel">
             {init !== r.initDice ? <s className="muted">{r.initDice}</s> : null} {init}
           </span>
@@ -457,7 +466,7 @@ function FightRowView({
                   </td>
                   <td title={m.damageClass}>{CLASS_ICON[m.damageClass] ?? "?"}</td>
                   <td>
-                    <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, r.condition)} />
+                    <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, r.condition, r.heldItemSlug)} />
                   </td>
                   <td>{m.accuracyDc == null ? "–" : `DC ${m.accuracyDc}`}</td>
                   <td className="tiny muted">{m.flavorText ?? ""}</td>

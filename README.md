@@ -31,9 +31,16 @@ Live: https://pokerole-ttrpg.vercel.app/
   Entwicklungs-Items, Mega-Steine, Trage-Items, Sonstiges) ein/aus, Preis für ganze Kategorien oder einzelne
   Items, eigene Items anlegen. Start-Katalog mit deutschen Namen & Bildern aus der PokéAPI (`lib/shop-catalog.ts`).
 - **Inventar** (Trainerseite) – Anzahl +/🗑, Tränke & Status-Items am Pokémon anwenden (werden automatisch
-  abgezogen), TMs beibringen, Items tragen lassen. Entwicklungs-Items werden beim Entwickeln verbraucht.
+  abgezogen), TMs beibringen (TMs bleiben erhalten; nur Pokémon, die die Attacke per TM lernen können),
+  Items tragen lassen. Entwicklungs-Items werden beim Entwickeln verbraucht.
 - **Getragenes Item & Mega** – jedes Pokémon hat einen Item-Slot. Mit passendem Mega-Stein „💎 Mega-Entwickeln“
   (auch im Kampf); „Kampf beenden“ verwandelt automatisch zurück.
+- **Item-Effekte (TTRPG-Version)** – getragene Items zeigen ihren Effekt auf der Karte und im Kampf und wirken
+  automatisch: Überreste (+2 KP pro Zug), Giftschleim (Gift: +2, sonst −2), Leben-Orb (+1 Schadenswürfel),
+  Wahlband/-glas (+1 phys./spez.), Wahlschal (+2 Init, Reihenfolge passt sich an), Offensivweste (+1 d4 SpDef),
+  Evolith (+1 d4 Def/SpDef, wenn noch entwicklungsfähig), Fokusgurt (bei vollen KP mit 1 KP überleben),
+  Tsitrubeere/Sinelbeere (heilen 5/3 KP bei ≤ halben KP), Prunusbeere (heilt neuen Status sofort).
+  Werte anpassen: `lib/held-effects.ts`.
 - **Showdown-Export** – inkl. `@ Item`, EVs 84 überall & IVs 31; Mega-Pokémon als Basisform.
 
 Es gibt bewusst kein Login – der Link wird nur in der Gruppe geteilt.

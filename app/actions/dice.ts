@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { effectivenessLabel, rollDice, sum } from "@/lib/dice";
 import { asMoves, asStats, displayMonName, prettyName, STAT_LABEL } from "@/lib/types";
 import { DEFENSE_DIE, defenseReduction, type StatKey } from "@/lib/rules";
+import { effectiveInit, effectivePowerDice } from "@/lib/conditions";
+import { heldDefenseMods } from "@/lib/held-effects";
+import { canStillEvolve } from "@/lib/held-triggers";
 
 export type RollResult = {
   title: string;
@@ -48,7 +51,7 @@ export async function rollMove(input: {
 
   const mon = await db.pokemonInstance.findUniqueOrThrow({
     where: { id: p.pokemonId },
-    include: { trainer: true },
+    include: { trainer: true, heldItem: true },
   });
   const move = asMoves(mon.moves)[p.moveIndex];
   if (!move) throw new Error("Attacke nicht gefunden.");
@@ -83,10 +86,12 @@ export async function rollMove(input: {
   }
 
   // Schaden
-  if (result.hit && move.powerDice) {
-    const dice = rollDice(move.powerDice, 6);
+  const powerDice = effectivePowerDice(move, mon.condition, mon.heldItem?.slug) ?? 0;
+  if (result.hit && move.powerDice && powerDice > 0) {
+    const dice = rollDice(powerDice, 6);
     result.damage = sum(dice);
-    lines.push(`Schaden: ${move.powerDice}d6 = [${dice.join(", ")}] = ${result.damage}`);
+    const mod = powerDice !== move.powerDice ? ` (statt ${move.powerDice}d6 wegen Status/Item)` : "";
+    lines.push(`Schaden: ${powerDice}d6 = [${dice.join(", ")}] = ${result.damage}${mod}`);
 
     let mult = 1;
     const types = Array.isArray(mon.types) ? (mon.types as string[]) : [];
@@ -125,8 +130,16 @@ export async function rollStat(input: { pokemonId: string; statKey: StatKey }): 
     })
     .parse(input);
 
-  const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
-  const n = asStats(mon.diceStats)[p.statKey];
+  const mon = await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId }, include: { heldItem: true } });
+  const base = asStats(mon.diceStats)[p.statKey];
+  // Item-Boni (Evolith, Offensivweste, Wahlschal)
+  let n = base;
+  if (p.statKey === "defense" || p.statKey === "special-defense") {
+    const mods = heldDefenseMods(mon.heldItem?.slug, await canStillEvolve(mon));
+    n += p.statKey === "defense" ? mods.def : mods.spDef;
+  } else if (p.statKey === "speed") {
+    n = effectiveInit(base, "NONE", mon.heldItem?.slug);
+  }
 
   // Verteidigung: pro Punkt ein d4 → Schadensreduktion
   if (p.statKey === "defense" || p.statKey === "special-defense") {

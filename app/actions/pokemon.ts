@@ -21,7 +21,9 @@ import { buildPokemonData } from "@/lib/pokemon-factory";
 import { repositionInFight } from "@/lib/fight-order";
 import { conditionRule } from "@/lib/conditions";
 import { baseSpeciesName } from "@/lib/mega";
-import { asMoves, asStats, prettyName, STAT_KEYS } from "@/lib/types";
+import { addFightNote, applyBerry, focusSashCheck } from "@/lib/held-triggers";
+import { HELD_EFFECTS } from "@/lib/held-effects";
+import { asMoves, asStats, displayMonName, prettyName, STAT_KEYS } from "@/lib/types";
 
 const statusEnum = z.enum(["ACTIVE", "BOX", "DEAD"]);
 const conditionEnum = z.enum(["NONE", "BRN", "PAR", "PSN", "TOX", "SLP", "FRZ", "FNT"]);
@@ -132,10 +134,20 @@ export async function updateHpCurrent(formData: FormData): Promise<void> {
       ? await db.pokemonInstance.update({
           where: { id: p.pokemonId },
           data: { hpCurrent: { increment: p.delta } },
+          include: { heldItem: true },
         })
-      : await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId } });
+      : await db.pokemonInstance.findUniqueOrThrow({ where: { id: p.pokemonId }, include: { heldItem: true } });
+  const prevHp = p.delta != null ? mon.hpCurrent - p.delta : mon.hpCurrent;
   const target = p.delta != null ? mon.hpCurrent : (p.hpCurrent ?? mon.hpCurrent);
-  const hpCurrent = Math.max(0, Math.min(target, mon.hpMax));
+  let hpCurrent = Math.max(0, Math.min(target, mon.hpMax));
+  const notes: string[] = [];
+
+  // Fokusgurt: bei vollen KP überlebt es mit 1 KP
+  const sash = focusSashCheck({ hpCurrent: prevHp, hpMax: mon.hpMax, heldItem: mon.heldItem }, hpCurrent);
+  if (sash.used) {
+    hpCurrent = sash.hp;
+    notes.push(`🎗️ ${displayMonName(mon)} hält dank ${mon.heldItem!.name} mit 1 KP durch!`);
+  }
 
   // Bei 0 KP automatisch KO; beim Heilen aus KO wieder OK
   let condition = mon.condition;
@@ -144,8 +156,21 @@ export async function updateHpCurrent(formData: FormData): Promise<void> {
 
   await db.pokemonInstance.update({
     where: { id: mon.id },
-    data: { hpCurrent, condition, ...(condition !== mon.condition ? { conditionTurns: 0 } : {}) },
+    data: {
+      hpCurrent,
+      condition,
+      ...(condition !== mon.condition ? { conditionTurns: 0 } : {}),
+      ...(sash.used ? { heldItemId: null } : {}),
+    },
   });
+
+  // Beere, wenn die KP gesunken sind
+  if (hpCurrent < prevHp && !sash.used) {
+    const note = await applyBerry({ ...mon, hpCurrent });
+    if (note) notes.push(note);
+  }
+  if (notes.length) await addFightNote(mon.id, notes.join("\n"));
+
   await reorderIfInitChanged(mon.id, mon.condition, condition);
   revalidateTrainerPages(p.trainerSlug || (await trainerSlugOf(mon.id)));
 }
@@ -227,8 +252,21 @@ export async function updatePokemonCondition(formData: FormData): Promise<void> 
   );
   const before = await db.pokemonInstance.findUniqueOrThrow({
     where: { id: p.pokemonId },
-    select: { condition: true },
+    include: { heldItem: true },
   });
+
+  // Prunusbeere: heilt einen neuen Zustand sofort und wird verbraucht
+  const cures = before.heldItem && HELD_EFFECTS[before.heldItem.slug]?.cureStatus;
+  if (cures && p.condition !== "NONE" && p.condition !== "FNT" && p.condition !== before.condition) {
+    await db.pokemonInstance.update({ where: { id: p.pokemonId }, data: { heldItemId: null } });
+    await addFightNote(
+      p.pokemonId,
+      `🍒 ${displayMonName(before)} isst ${before.heldItem!.name} und ist sofort wieder geheilt (${p.condition}).`
+    );
+    revalidateTrainerPages(p.trainerSlug || (await trainerSlugOf(p.pokemonId)));
+    return;
+  }
+
   await db.pokemonInstance.update({
     where: { id: p.pokemonId },
     data: { condition: p.condition as ConditionStatus, conditionTurns: 0 },

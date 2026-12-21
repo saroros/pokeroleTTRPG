@@ -347,3 +347,13 @@ export async function fetchPokemonForSpecies(
 
   return fetchPokemonByName(chosen);
 }
+
+/** Attacken, die ein Pokémon per TM (Lernmethode „machine“, irgendeine Edition) lernen kann. */
+export async function machineMoves(pokemonName: string): Promise<Set<string>> {
+  const poke = await fetchPokemonByName(pokemonName);
+  const set = new Set<string>();
+  for (const m of poke.moves) {
+    if (m.version_group_details.some((d) => d.move_learn_method.name === "machine")) set.add(m.move.name);
+  }
+  return set;
+}

@@ -2,21 +2,29 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  addInventoryItem,
-  changeInventoryQuantity,
-  equipItem,
-  applyItemToPokemon,
-} from "@/app/actions/shop";
+import { addInventoryItem, changeInventoryQuantity, equipItem, applyItemToPokemon } from "@/app/actions/shop";
 import { effectLabel, isUsable, parseEffect } from "@/lib/shop";
 import { prettyName } from "@/lib/types";
 
 export type InvRow = {
   id: string;
   quantity: number;
-  item: { id: string; name: string; spriteUrl: string; effect: string; description: string; categoryName: string };
+  item: {
+    id: string;
+    name: string;
+    spriteUrl: string;
+    effect: string;
+    description: string;
+    categoryName: string;
+  };
 };
-export type InvMon = { id: string; name: string; moves: string[]; status: string };
+export type InvMon = {
+  id: string;
+  name: string;
+  moves: string[];
+  status: string;
+  tmMoves: string[];
+};
 export type CatalogOption = { id: string; name: string; categoryName: string };
 
 export default function Inventory({
@@ -44,11 +52,17 @@ export default function Inventory({
       <div className="row-between">
         <h2 style={{ margin: 0 }}>🎒 Inventar</h2>
         <Link href={`/shop?trainer=${trainerSlug}`}>
-          <button type="button" className="btn-primary">🛒 Zum Shop</button>
+          <button type="button" className="btn-primary">
+            🛒 Zum Shop
+          </button>
         </Link>
       </div>
 
-      {inventory.length === 0 ? <p className="muted small" style={{ marginTop: 8 }}>Noch keine Items.</p> : null}
+      {inventory.length === 0 ? (
+        <p className="muted small" style={{ marginTop: 8 }}>
+          Noch keine Items.
+        </p>
+      ) : null}
 
       {[...groups.entries()].map(([cat, rows]) => (
         <div key={cat} className="inv-group">
@@ -86,7 +100,12 @@ export default function Inventory({
 }
 
 function InventoryRowView({ row, pokemons }: { row: InvRow; pokemons: InvMon[] }) {
-  const [monId, setMonId] = useState(pokemons[0]?.id ?? "");
+  const tmMove = (() => {
+    const e = parseEffect(row.item.effect);
+    return e.kind === "tm" ? e.move : null;
+  })();
+  const canLearn = (p: InvMon) => !tmMove || p.tmMoves.includes(tmMove);
+  const [monId, setMonId] = useState((pokemons.find(canLearn) ?? pokemons[0])?.id ?? "");
   const [replaceIndex, setReplaceIndex] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -109,15 +128,32 @@ function InventoryRowView({ row, pokemons }: { row: InvRow; pokemons: InvMon[] }
   return (
     <div className="inv-row">
       <div className="inv-item" title={row.item.description}>
-        {row.item.spriteUrl ? <img src={row.item.spriteUrl} alt="" width={30} height={30} /> : <span className="inv-noimg">◆</span>}
+        {row.item.spriteUrl ? (
+          <img src={row.item.spriteUrl} alt="" width={30} height={30} />
+        ) : (
+          <span className="inv-noimg">◆</span>
+        )}
         <div>
           <b>{row.item.name}</b> <span className="inv-qty pixel">×{row.quantity}</span>
-          {label ? <div className="tiny muted">{label}</div> : null}
+          {label ? (
+            <div className="tiny muted">
+              {label}
+              {tmMove
+                ? ` · wiederverwendbar · ${pokemons.filter(canLearn).length}/${pokemons.length} können sie lernen`
+                : ""}
+            </div>
+          ) : null}
         </div>
       </div>
 
       <div className="row" style={{ gap: 4 }}>
-        <button type="button" className="btn-sm" disabled={pending} onClick={() => run(() => changeInventoryQuantity(row.id, 1))} title="+1">
+        <button
+          type="button"
+          className="btn-sm"
+          disabled={pending}
+          onClick={() => run(() => changeInventoryQuantity(row.id, 1))}
+          title="+1"
+        >
           +
         </button>
         <button
@@ -133,11 +169,17 @@ function InventoryRowView({ row, pokemons }: { row: InvRow; pokemons: InvMon[] }
 
       {pokemons.length > 0 ? (
         <div className="row" style={{ gap: 4 }}>
-          <select value={monId} onChange={(e) => setMonId(e.target.value)} style={{ fontSize: 12, maxWidth: 150 }} aria-label="Pokémon">
+          <select
+            value={monId}
+            onChange={(e) => setMonId(e.target.value)}
+            style={{ fontSize: 12, maxWidth: 150 }}
+            aria-label="Pokémon"
+          >
             {pokemons.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.status === "ACTIVE" ? "⭐ " : ""}
                 {p.name}
+                {tmMove && !canLearn(p) ? " – kann es nicht lernen" : ""}
               </option>
             ))}
           </select>
@@ -159,7 +201,8 @@ function InventoryRowView({ row, pokemons }: { row: InvRow; pokemons: InvMon[] }
             <button
               type="button"
               className="btn-sm btn-primary"
-              disabled={pending || !monId}
+              disabled={pending || !monId || (!!tmMove && !!mon && !canLearn(mon))}
+              title={tmMove && mon && !canLearn(mon) ? `${mon.name} kann diese TM nicht lernen` : undefined}
               onClick={() =>
                 run(async () => {
                   const r = await applyItemToPokemon({
@@ -174,20 +217,25 @@ function InventoryRowView({ row, pokemons }: { row: InvRow; pokemons: InvMon[] }
               {effect.kind === "tm" ? "Beibringen" : "Anwenden"}
             </button>
           ) : null}
-          <button
-            type="button"
-            className="btn-sm"
-            disabled={pending || !monId}
-            title="Als getragenes Item geben"
-            onClick={() =>
-              run(async () => {
-                await equipItem({ inventoryId: row.id, pokemonId: monId });
-                setMsg({ ok: true, text: `${mon?.name} trägt jetzt ${row.item.name}` });
-              })
-            }
-          >
-            Tragen
-          </button>
+          {effect.kind !== "tm" ? (
+            <button
+              type="button"
+              className="btn-sm"
+              disabled={pending || !monId}
+              title="Als getragenes Item geben"
+              onClick={() =>
+                run(async () => {
+                  await equipItem({ inventoryId: row.id, pokemonId: monId });
+                  setMsg({
+                    ok: true,
+                    text: `${mon?.name} trägt jetzt ${row.item.name}`,
+                  });
+                })
+              }
+            >
+              Tragen
+            </button>
+          ) : null}
         </div>
       ) : null}
 

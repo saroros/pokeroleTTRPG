@@ -14,6 +14,10 @@ import PokemonCard from "./PokemonCard";
 import Inventory from "./Inventory";
 import { ensureShopSeeded } from "@/lib/shop-seed";
 import { displayMonName } from "@/lib/types";
+import { parseEffect } from "@/lib/shop";
+import { machineMoves } from "@/lib/pokeapi";
+import { baseSpeciesName } from "@/lib/mega";
+import { canStillEvolve } from "@/lib/held-triggers";
 
 export default async function TrainerPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -72,12 +76,34 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
         categoryName: r.item.category.name,
       },
     }));
-  const invMons = [...active, ...box].map((m) => ({
-    id: m.id,
-    name: displayMonName(m),
-    status: m.status,
-    moves: (Array.isArray(m.moves) ? (m.moves as { name: string }[]) : []).map((x) => x.name),
-  }));
+  // TMs im Inventar: welches Pokémon kann welche lernen? (PokéAPI, gecacht)
+  const tmMovesInInventory = inventory
+    .map((r) => parseEffect(r.item.effect))
+    .flatMap((e) => (e.kind === "tm" ? [e.move] : []));
+  const invMons = await Promise.all(
+    [...active, ...box].map(async (m) => {
+      let tmMoves: string[] = [];
+      if (tmMovesInInventory.length > 0) {
+        try {
+          const learnable = await machineMoves(baseSpeciesName(m));
+          tmMoves = tmMovesInInventory.filter((mv) => learnable.has(mv));
+        } catch {
+          tmMoves = [];
+        }
+      }
+      return {
+        id: m.id,
+        name: displayMonName(m),
+        status: m.status,
+        moves: (Array.isArray(m.moves) ? (m.moves as { name: string }[]) : []).map((x) => x.name),
+        tmMoves,
+      };
+    })
+  );
+  // Evolith wirkt nur, wenn sich das Pokémon noch entwickeln kann
+  const canEvolve = new Map(
+    await Promise.all(trainer.pokemons.map(async (m) => [m.id, await canStillEvolve(m)] as const))
+  );
 
   return (
     <main>
@@ -158,7 +184,7 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
         </div>
         <div className="mons">
           {active.map((m) => (
-            <PokemonCard key={m.id} trainerSlug={trainer.slug} mon={m} />
+            <PokemonCard key={m.id} trainerSlug={trainer.slug} mon={m} canEvolve={canEvolve.get(m.id) ?? false} />
           ))}
           {active.length === 0 ? <p className="muted">Noch keine Pokémon im Team.</p> : null}
         </div>
@@ -168,7 +194,7 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
         <h2>Box ({box.length})</h2>
         <div className="mons">
           {box.map((m) => (
-            <PokemonCard key={m.id} trainerSlug={trainer.slug} mon={m} />
+            <PokemonCard key={m.id} trainerSlug={trainer.slug} mon={m} canEvolve={canEvolve.get(m.id) ?? false} />
           ))}
           {box.length === 0 ? <p className="muted">Die Box ist leer.</p> : null}
         </div>
@@ -179,7 +205,7 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
           <h2>Friedhof ({dead.length})</h2>
           <div className="mons">
             {dead.map((m) => (
-              <PokemonCard key={m.id} trainerSlug={trainer.slug} mon={m} />
+              <PokemonCard key={m.id} trainerSlug={trainer.slug} mon={m} canEvolve={canEvolve.get(m.id) ?? false} />
             ))}
           </div>
         </section>
