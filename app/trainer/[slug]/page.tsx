@@ -19,6 +19,9 @@ import { machineMoves } from "@/lib/pokeapi";
 import { baseSpeciesName } from "@/lib/mega";
 import { canStillEvolve } from "@/lib/held-triggers";
 
+/** Alphabetisch (deutsch, Zahlen natürlich: TM007 vor TM126) */
+const byName = (a: string, b: string) => a.localeCompare(b, "de", { numeric: true, sensitivity: "base" });
+
 export default async function TrainerPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   await ensureShopSeeded();
@@ -38,7 +41,7 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
     }),
     db.shopItem.findMany({
       orderBy: [{ category: { sort: "asc" } }, { sort: "asc" }],
-      select: { id: true, name: true, category: { select: { name: true } } },
+      select: { id: true, name: true, category: { select: { name: true, sort: true } } },
     }),
   ]);
 
@@ -63,7 +66,7 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
   const dead = trainer.pokemons.filter((p) => p.status === "DEAD");
 
   const inventory = [...trainer.inventory]
-    .sort((a, b) => a.item.category.sort - b.item.category.sort || a.item.sort - b.item.sort)
+    .sort((a, b) => a.item.category.sort - b.item.category.sort || byName(a.item.name, b.item.name))
     .map((r) => ({
       id: r.id,
       quantity: r.quantity,
@@ -132,7 +135,7 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
           trainerSlug={trainer.slug}
           inventory={inventory}
           pokemons={invMons}
-          catalog={catalog.map((c) => ({ id: c.id, name: c.name, categoryName: c.category.name }))}
+          catalog={[...catalog].sort((a, b) => a.category.sort - b.category.sort || byName(a.name, b.name)).map((c) => ({ id: c.id, name: c.name, categoryName: c.category.name }))}
         />
         <form action={addTeamToFight}>
           <input type="hidden" name="trainerSlug" value={trainer.slug} />

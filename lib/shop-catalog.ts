@@ -58,174 +58,14 @@ export const SHOP_CATALOG: CatalogItem[] = [
     "description": "Ein sehr leistungsfähiger Ball, mit dem sich wilde Pokémon leichter fangen lassen als mit einem Superball."
   },
   {
-    "slug": "net-ball",
-    "name": "Netzball",
+    "slug": "master-ball",
+    "name": "Meisterball",
     "category": "balls",
-    "price": 1000,
+    "price": 50000,
     "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/net-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Wasser- und Käfer-Pokémon leichter fangen lassen."
-  },
-  {
-    "slug": "dive-ball",
-    "name": "Tauchball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dive-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon, die auf oder im Wasser leben, leichter fangen lassen."
-  },
-  {
-    "slug": "nest-ball",
-    "name": "Nestball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/nest-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon niedrigen Levels leichter fangen lassen."
-  },
-  {
-    "slug": "repeat-ball",
-    "name": "Wiederball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/repeat-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon leichter fangen lassen, wenn ihre Art bereits gefangen wurde."
-  },
-  {
-    "slug": "timer-ball",
-    "name": "Timerball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/timer-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon umso leichter fangen lassen, je mehr Handlungen das Ziel ausgeführt hat."
-  },
-  {
-    "slug": "luxury-ball",
-    "name": "Luxusball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/luxury-ball.png",
-    "description": "Ein behaglicher Ball, der wilde Pokémon veranlasst, nach dem Fang schneller zutraulich zu werden."
-  },
-  {
-    "slug": "premier-ball",
-    "name": "Premierball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/premier-ball.png",
-    "description": "Ein eher seltener Ball, der als Reminiszenz an irgendein Ereignis hergestellt wurde."
-  },
-  {
-    "slug": "dusk-ball",
-    "name": "Finsterball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dusk-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon in der Nacht leichter fangen lassen."
-  },
-  {
-    "slug": "heal-ball",
-    "name": "Heilball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/heal-ball.png",
-    "description": "Ein wohltuender Ball, der alle KP des gefangenen Pokémon wieder auffüllt und alle Statusprobleme behebt."
-  },
-  {
-    "slug": "quick-ball",
-    "name": "Flottball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/quick-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon, die dich noch nicht bemerkt haben, leichter fangen lassen."
-  },
-  {
-    "slug": "level-ball",
-    "name": "Levelball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/level-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon umso leichter fangen lassen, je niedriger ihr Level im Vergleich zu deinem Pokémon ist."
-  },
-  {
-    "slug": "lure-ball",
-    "name": "Köderball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/lure-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon, die auf oder im Wasser leben, leichter fangen lassen."
-  },
-  {
-    "slug": "moon-ball",
-    "name": "Mondball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/moon-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon, die sich durch einen Mondstein entwickeln, leichter fangen lassen."
-  },
-  {
-    "slug": "friend-ball",
-    "name": "Freundesball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/friend-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, der die Sympathie von gefangenen Pokémon sofort ansteigen lässt."
-  },
-  {
-    "slug": "love-ball",
-    "name": "Sympaball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/love-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon leichter fangen lassen, die ein anderes Geschlecht haben als dein Pokémon."
-  },
-  {
-    "slug": "heavy-ball",
-    "name": "Schwerball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/heavy-ball.png",
-    "description": "Ein Ball, der sich besonders gut eignet, um Pokémon mit hohem Körpergewicht zu fangen."
-  },
-  {
-    "slug": "fast-ball",
-    "name": "Turboball",
-    "category": "balls",
-    "price": 1000,
-    "effect": "",
-    "enabled": true,
-    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/fast-ball.png",
-    "description": "Ein etwas ungewöhnlicher Ball, mit dem sich Pokémon, die schnell weglaufen, leichter fangen lassen."
+    "enabled": false,
+    "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png",
+    "description": "Der beste Pokéball. Mit ihm wird jedes wilde Pokémon garantiert gefangen."
   },
   {
     "slug": "potion",
@@ -349,7 +189,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-thunderbolt",
-    "name": "TM Donnerblitz",
+    "name": "TM126 Donnerblitz",
     "category": "tms",
     "price": 10000,
     "effect": "tm:thunderbolt",
@@ -359,7 +199,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-flamethrower",
-    "name": "TM Flammenwurf",
+    "name": "TM125 Flammenwurf",
     "category": "tms",
     "price": 10000,
     "effect": "tm:flamethrower",
@@ -369,7 +209,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-ice-beam",
-    "name": "TM Eisstrahl",
+    "name": "TM135 Eisstrahl",
     "category": "tms",
     "price": 10000,
     "effect": "tm:ice-beam",
@@ -379,7 +219,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-surf",
-    "name": "TM Surfer",
+    "name": "TM123 Surfer",
     "category": "tms",
     "price": 10000,
     "effect": "tm:surf",
@@ -389,7 +229,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-earthquake",
-    "name": "TM Erdbeben",
+    "name": "TM149 Erdbeben",
     "category": "tms",
     "price": 15000,
     "effect": "tm:earthquake",
@@ -399,7 +239,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-psychic",
-    "name": "TM Psychokinese",
+    "name": "TM120 Psychokinese",
     "category": "tms",
     "price": 10000,
     "effect": "tm:psychic",
@@ -409,7 +249,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-shadow-ball",
-    "name": "TM Spukball",
+    "name": "TM114 Spukball",
     "category": "tms",
     "price": 10000,
     "effect": "tm:shadow-ball",
@@ -419,7 +259,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-energy-ball",
-    "name": "TM Energieball",
+    "name": "TM119 Energieball",
     "category": "tms",
     "price": 10000,
     "effect": "tm:energy-ball",
@@ -429,7 +269,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-sludge-bomb",
-    "name": "TM Matschbombe",
+    "name": "TM148 Matschbombe",
     "category": "tms",
     "price": 10000,
     "effect": "tm:sludge-bomb",
@@ -439,7 +279,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-dragon-pulse",
-    "name": "TM Drachenpuls",
+    "name": "TM115 Drachenpuls",
     "category": "tms",
     "price": 10000,
     "effect": "tm:dragon-pulse",
@@ -449,7 +289,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-dark-pulse",
-    "name": "TM Finsteraura",
+    "name": "TM094 Finsteraura",
     "category": "tms",
     "price": 10000,
     "effect": "tm:dark-pulse",
@@ -459,7 +299,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-flash-cannon",
-    "name": "TM Lichtkanone",
+    "name": "TM093 Lichtkanone",
     "category": "tms",
     "price": 10000,
     "effect": "tm:flash-cannon",
@@ -469,7 +309,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-x-scissor",
-    "name": "TM Kreuzschere",
+    "name": "TM105 Kreuzschere",
     "category": "tms",
     "price": 10000,
     "effect": "tm:x-scissor",
@@ -479,7 +319,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-rock-slide",
-    "name": "TM Steinhagel",
+    "name": "TM086 Steinhagel",
     "category": "tms",
     "price": 5000,
     "effect": "tm:rock-slide",
@@ -489,7 +329,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-iron-tail",
-    "name": "TM Eisenschweif",
+    "name": "TR031 Eisenschweif",
     "category": "tms",
     "price": 15000,
     "effect": "tm:iron-tail",
@@ -499,7 +339,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-dig",
-    "name": "TM Schaufler",
+    "name": "TM055 Schaufler",
     "category": "tms",
     "price": 10000,
     "effect": "tm:dig",
@@ -509,7 +349,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-fly",
-    "name": "TM Fliegen",
+    "name": "TM097 Fliegen",
     "category": "tms",
     "price": 10000,
     "effect": "tm:fly",
@@ -519,7 +359,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-brick-break",
-    "name": "TM Durchbruch",
+    "name": "TM058 Durchbruch",
     "category": "tms",
     "price": 5000,
     "effect": "tm:brick-break",
@@ -529,7 +369,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-aerial-ace",
-    "name": "TM Aero-Ass",
+    "name": "TM027 Aero-Ass",
     "category": "tms",
     "price": 2500,
     "effect": "tm:aerial-ace",
@@ -539,7 +379,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-hyper-beam",
-    "name": "TM Hyperstrahl",
+    "name": "TM163 Hyperstrahl",
     "category": "tms",
     "price": 20000,
     "effect": "tm:hyper-beam",
@@ -549,7 +389,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-solar-beam",
-    "name": "TM Solarstrahl",
+    "name": "TM168 Solarstrahl",
     "category": "tms",
     "price": 20000,
     "effect": "tm:solar-beam",
@@ -559,7 +399,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-fire-blast",
-    "name": "TM Feuersturm",
+    "name": "TM141 Feuersturm",
     "category": "tms",
     "price": 15000,
     "effect": "tm:fire-blast",
@@ -569,7 +409,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-thunder",
-    "name": "TM Donner",
+    "name": "TM166 Donner",
     "category": "tms",
     "price": 15000,
     "effect": "tm:thunder",
@@ -579,7 +419,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-blizzard",
-    "name": "TM Blizzard",
+    "name": "TM143 Blizzard",
     "category": "tms",
     "price": 15000,
     "effect": "tm:blizzard",
@@ -589,7 +429,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-hydro-pump",
-    "name": "TM Hydropumpe",
+    "name": "TM142 Hydropumpe",
     "category": "tms",
     "price": 15000,
     "effect": "tm:hydro-pump",
@@ -599,7 +439,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-stone-edge",
-    "name": "TM Steinkante",
+    "name": "TM150 Steinkante",
     "category": "tms",
     "price": 15000,
     "effect": "tm:stone-edge",
@@ -609,7 +449,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-giga-drain",
-    "name": "TM Gigasauger",
+    "name": "TM111 Gigasauger",
     "category": "tms",
     "price": 5000,
     "effect": "tm:giga-drain",
@@ -619,7 +459,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-close-combat",
-    "name": "TM Nahkampf",
+    "name": "TM167 Nahkampf",
     "category": "tms",
     "price": 20000,
     "effect": "tm:close-combat",
@@ -629,7 +469,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-play-rough",
-    "name": "TM Knuddler",
+    "name": "TM127 Knuddler",
     "category": "tms",
     "price": 10000,
     "effect": "tm:play-rough",
@@ -639,7 +479,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-u-turn",
-    "name": "TM Kehrtwende",
+    "name": "TM060 Kehrtwende",
     "category": "tms",
     "price": 5000,
     "effect": "tm:u-turn",
@@ -649,7 +489,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-protect",
-    "name": "TM Schutzschild",
+    "name": "TM007 Schutzschild",
     "category": "tms",
     "price": 5000,
     "effect": "tm:protect",
@@ -659,7 +499,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-rest",
-    "name": "TM Erholung",
+    "name": "TM085 Erholung",
     "category": "tms",
     "price": 5000,
     "effect": "tm:rest",
@@ -669,7 +509,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-substitute",
-    "name": "TM Delegator",
+    "name": "TM103 Delegator",
     "category": "tms",
     "price": 5000,
     "effect": "tm:substitute",
@@ -679,7 +519,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-thunder-wave",
-    "name": "TM Donnerwelle",
+    "name": "TM082 Donnerwelle",
     "category": "tms",
     "price": 5000,
     "effect": "tm:thunder-wave",
@@ -689,7 +529,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-will-o-wisp",
-    "name": "TM Irrlicht",
+    "name": "TM107 Irrlicht",
     "category": "tms",
     "price": 5000,
     "effect": "tm:will-o-wisp",
@@ -699,7 +539,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-swords-dance",
-    "name": "TM Schwerttanz",
+    "name": "TM088 Schwerttanz",
     "category": "tms",
     "price": 5000,
     "effect": "tm:swords-dance",
@@ -709,7 +549,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-calm-mind",
-    "name": "TM Gedankengut",
+    "name": "TM129 Gedankengut",
     "category": "tms",
     "price": 5000,
     "effect": "tm:calm-mind",
@@ -719,7 +559,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-bulk-up",
-    "name": "TM Protzer",
+    "name": "TM064 Protzer",
     "category": "tms",
     "price": 5000,
     "effect": "tm:bulk-up",
@@ -729,7 +569,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-toxic",
-    "name": "TM Toxin",
+    "name": "TM175 Toxin",
     "category": "tms",
     "price": 5000,
     "effect": "tm:toxic",
@@ -739,7 +579,7 @@ export const SHOP_CATALOG: CatalogItem[] = [
   },
   {
     "slug": "tm-dazzling-gleam",
-    "name": "TM Zauberschein",
+    "name": "TM079 Zauberschein",
     "category": "tms",
     "price": 10000,
     "effect": "tm:dazzling-gleam",
