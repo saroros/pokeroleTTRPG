@@ -6,13 +6,12 @@ import { addWildPokemon } from "@/app/actions/fight";
 import FightBoard, { type FightRow } from "./FightBoard";
 
 export default async function FightPage() {
-  const [config, entries, trainers] = await Promise.all([
+  const [config, entries] = await Promise.all([
     db.fightConfig.findUnique({ where: { id: "global" } }),
     db.fightEntry.findMany({
       orderBy: { order: "asc" },
       include: { pokemon: { include: { trainer: true } } },
     }),
-    db.trainer.findMany({ where: { isNpc: false }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
   ]);
 
   const rows: FightRow[] = entries.map((e) => {
@@ -31,6 +30,7 @@ export default async function FightPage() {
       hpCurrent: mon.hpCurrent,
       hpMax: mon.hpMax,
       condition: mon.condition,
+      conditionTurns: mon.conditionTurns,
       initDice: asStats(mon.diceStats).speed,
       moves: asMoves(mon.moves).map((m) => ({
         name: m.name,
@@ -53,7 +53,7 @@ export default async function FightPage() {
             rows={rows}
             round={config?.round ?? 1}
             activeEntryId={config?.activeEntryId ?? ""}
-            trainers={trainers}
+            turnNote={config?.turnNote ?? ""}
           />
         </div>
 
@@ -78,7 +78,7 @@ export default async function FightPage() {
                 In den Kampf
               </button>
             </form>
-            <p className="hint">Wilde Pokémon werden beim Entfernen gelöscht – ausser sie werden gefangen.</p>
+            <p className="hint">Wilde Pokémon werden beim Entfernen oder „Kampf beenden“ gelöscht.</p>
           </section>
 
           <section className="panel">

@@ -26,6 +26,8 @@ import HpBar from "@/app/components/HpBar";
 import { MoveRollButton, StatRollButton } from "@/app/components/RollButtons";
 import { AutoSubmitSelect, ConfirmButton } from "@/app/components/FormHelpers";
 import EvolutionPanel from "./EvolutionPanel";
+import PowerCell from "@/app/components/PowerCell";
+import { conditionRule, effectivePowerDice } from "@/lib/conditions";
 
 type Mon = PokemonInstance & { fightEntry?: { id: string } | null };
 
@@ -148,7 +150,9 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
                 <TypeBadge type={m.type} />
               </td>
               <td title={m.damageClass}>{CLASS_ICON[m.damageClass] ?? "?"}</td>
-              <td>{m.powerDice ? `${m.powerDice}d6` : "–"}</td>
+              <td>
+                <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, mon.condition)} />
+              </td>
               <td>{m.accuracyDc == null ? "–" : `DC ${m.accuracyDc}`}</td>
               <td>
                 <MoveRollButton pokemonId={mon.id} moveIndex={idx} />
@@ -273,6 +277,12 @@ export default function PokemonCard({ trainerSlug, mon }: { trainerSlug: string;
           </AutoSubmitSelect>
         </form>
       </div>
+
+      {conditionRule(mon.condition) ? (
+        <div className="status-hint">
+          {conditionRule(mon.condition)!.icon} {conditionRule(mon.condition)!.hint}
+        </div>
+      ) : null}
 
       <Matchups typeMatchups={(mon.typeMatchups ?? {}) as Record<string, number>} />
 

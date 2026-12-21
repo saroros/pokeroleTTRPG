@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  catchWildPokemon,
   endFight,
   nextTurn,
   removeFightEntry,
@@ -14,8 +13,10 @@ import {
 } from "@/app/actions/fight";
 import { updateHpCurrent, updatePokemonCondition } from "@/app/actions/pokemon";
 import HpBar from "@/app/components/HpBar";
+import PowerCell from "@/app/components/PowerCell";
 import { TypeBadge, TypeBadges } from "@/app/components/TypeBadge";
 import { CONDITIONS, prettyName } from "@/lib/types";
+import { conditionRule, effectiveInit, effectivePowerDice } from "@/lib/conditions";
 
 export type FightRow = {
   entryId: string;
@@ -31,6 +32,7 @@ export type FightRow = {
   hpCurrent: number;
   hpMax: number;
   condition: string;
+  conditionTurns: number;
   initDice: number;
   moves: {
     name: string;
@@ -59,12 +61,12 @@ export default function FightBoard({
   rows: initialRows,
   round,
   activeEntryId,
-  trainers,
+  turnNote,
 }: {
   rows: FightRow[];
   round: number;
   activeEntryId: string;
-  trainers: { name: string; slug: string }[];
+  turnNote: string;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(initialRows);
@@ -152,10 +154,19 @@ export default function FightBoard({
       </div>
 
       {active ? (
-        <p style={{ marginTop: 10 }}>
-          <span className="turn-marker">▶ Am Zug:</span> <b>{active.name}</b>{" "}
-          <span className="muted">({active.trainerName})</span>
-        </p>
+        <div style={{ marginTop: 10 }}>
+          <p>
+            <span className="turn-marker">▶ Am Zug:</span> <b>{active.name}</b>{" "}
+            <span className="muted">({active.trainerName})</span>
+          </p>
+          {turnNote ? (
+            <div className="turn-note">
+              {turnNote.split("\n").map((line, i) => (
+                <div key={i}>{line}</div>
+              ))}
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="fight-list">
@@ -170,7 +181,6 @@ export default function FightBoard({
           <FightRowView
             key={r.entryId}
             row={r}
-            trainers={trainers}
             isActive={r.entryId === activeEntryId}
             isDragging={dragId === r.entryId}
             pending={pending}
@@ -252,7 +262,6 @@ function HpInput({ row: r, run, setRows }: { row: FightRow; run: Run; setRows: S
 
 function FightRowView({
   row: r,
-  trainers,
   isActive,
   isDragging,
   pending,
@@ -263,7 +272,6 @@ function FightRowView({
   setRows,
 }: {
   row: FightRow;
-  trainers: { name: string; slug: string }[];
   isActive: boolean;
   isDragging: boolean;
   pending: boolean;
@@ -273,9 +281,10 @@ function FightRowView({
   run: Run;
   setRows: SetRows;
 }) {
-  const [catchSlug, setCatchSlug] = useState(trainers[0]?.slug ?? "");
   const [open, setOpen] = useState(false);
   const fainted = r.condition === "FNT" || r.hpCurrent <= 0;
+  const rule = conditionRule(r.condition);
+  const init = effectiveInit(r.initDice, r.condition);
 
   return (
     <div
@@ -312,6 +321,12 @@ function FightRowView({
             </span>
             <TypeBadges types={r.types} />
           </div>
+          {rule ? (
+            <div className="status-hint">
+              {rule.icon} {rule.hint}
+              {r.conditionTurns > 0 ? ` · seit ${r.conditionTurns} Zug${r.conditionTurns > 1 ? "en" : ""}` : ""}
+            </div>
+          ) : null}
         </div>
 
         <div className="hp-block">
@@ -337,8 +352,10 @@ function FightRowView({
           <HpBar current={r.hpCurrent} max={r.hpMax} />
         </div>
 
-        <div className="init" title="Init-Würfel">
-          <span className="pixel">{r.initDice}</span>
+        <div className="init" title={init !== r.initDice ? `Init ${r.initDice}, durch Status ${init}` : "Init-Würfel"}>
+          <span className="pixel">
+            {init !== r.initDice ? <s className="muted">{r.initDice}</s> : null} {init}
+          </span>
           <span className="tiny muted">Init</span>
         </div>
 
@@ -372,34 +389,6 @@ function FightRowView({
             </button>
           </div>
 
-          {r.isWild && trainers.length > 0 ? (
-            <div className="row" style={{ gap: 4 }}>
-              <select
-                value={catchSlug}
-                onChange={(e) => setCatchSlug(e.target.value)}
-                style={{ padding: "2px 4px", fontSize: 12, maxWidth: 110 }}
-                aria-label="Gefangen von"
-              >
-                {trainers.map((t) => (
-                  <option key={t.slug} value={t.slug}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn-sm btn-primary"
-                disabled={pending || !catchSlug}
-                title="Von diesem Trainer gefangen"
-                onClick={() => {
-                  setRows((prev) => prev.filter((x) => x.entryId !== r.entryId));
-                  run(() => catchWildPokemon(fd({ pokemonId: r.pokemonId, trainerSlug: catchSlug })));
-                }}
-              >
-                🔴 Fangen
-              </button>
-            </div>
-          ) : null}
         </div>
       </div>
 
@@ -433,7 +422,9 @@ function FightRowView({
                     <TypeBadge type={m.type} />
                   </td>
                   <td title={m.damageClass}>{CLASS_ICON[m.damageClass] ?? "?"}</td>
-                  <td>{m.powerDice ? `${m.powerDice}d6` : "–"}</td>
+                  <td>
+                    <PowerCell powerDice={m.powerDice} effective={effectivePowerDice(m, r.condition)} />
+                  </td>
                   <td>{m.accuracyDc == null ? "–" : `DC ${m.accuracyDc}`}</td>
                   <td className="tiny muted">{m.flavorText ?? ""}</td>
                 </tr>

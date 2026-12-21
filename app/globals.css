@@ -310,6 +310,10 @@ details > summary:hover { color: var(--accent); }
 .fight-row .init { text-align: center; min-width: 44px; }
 .fight-row .init .pixel { font-size: 26px; display: block; }
 .fight-row-details { padding: 8px 12px 12px 38px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.turn-note { margin-top: 6px; padding: 8px 12px; background: rgba(255, 120, 60, 0.15); border-left: 3px solid #ff7a59; font-size: 14px; display: grid; gap: 2px; }
+.status-hint { font-size: 12px; color: #ffb38a; margin-top: 3px; }
+.power-mod { color: #ffb38a; font-weight: 600; }
+.power-mod s { color: var(--muted); font-weight: 400; }
 .turn-marker { font-family: var(--pixel); color: var(--accent); font-size: 22px; }
 
 .fight-log { max-height: 460px; overflow: auto; display: grid; gap: 6px; margin-top: 8px; font-size: 13px; }

@@ -132,7 +132,10 @@ export async function updateHpCurrent(formData: FormData): Promise<void> {
   if (hpCurrent === 0) condition = "FNT";
   else if (mon.condition === "FNT") condition = "NONE";
 
-  await db.pokemonInstance.update({ where: { id: mon.id }, data: { hpCurrent, condition } });
+  await db.pokemonInstance.update({
+    where: { id: mon.id },
+    data: { hpCurrent, condition, ...(condition !== mon.condition ? { conditionTurns: 0 } : {}) },
+  });
   revalidateTrainerPages(p.trainerSlug || (await trainerSlugOf(mon.id)));
 }
 
@@ -213,7 +216,7 @@ export async function updatePokemonCondition(formData: FormData): Promise<void> 
   );
   await db.pokemonInstance.update({
     where: { id: p.pokemonId },
-    data: { condition: p.condition as ConditionStatus },
+    data: { condition: p.condition as ConditionStatus, conditionTurns: 0 },
   });
   revalidateTrainerPages(p.trainerSlug || (await trainerSlugOf(p.pokemonId)));
 }
@@ -238,7 +241,7 @@ export async function healTeam(formData: FormData): Promise<void> {
     trainer.pokemons.map((m) =>
       db.pokemonInstance.update({
         where: { id: m.id },
-        data: { hpCurrent: m.hpMax, condition: "NONE" },
+        data: { hpCurrent: m.hpMax, condition: "NONE", conditionTurns: 0 },
       })
     )
   );

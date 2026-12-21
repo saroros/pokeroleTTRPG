@@ -71,7 +71,9 @@ model PokemonInstance {
   moves          Json
   availableMoves Json @default("[]")
 
-  condition ConditionStatus @default(NONE)
+  condition      ConditionStatus @default(NONE)
+  // Wie viele Züge das Pokémon schon im aktuellen Zustand ist (für steigendes Gift etc.)
+  conditionTurns Int             @default(0)
   notes     String          @default("")
 
   createdAt DateTime @default(now())
@@ -101,6 +103,8 @@ model FightConfig {
   // Kampf-Tracker
   round              Int      @default(1)
   activeEntryId      String   @default("")
+  // Hinweis zum aktuellen Zug (z. B. erlittener Statusschaden), sichtbar für alle
+  turnNote           String   @default("")
 
   updatedAt          DateTime @updatedAt
 }

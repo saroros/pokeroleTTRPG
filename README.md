@@ -16,7 +16,10 @@ Live: https://pokerole-ttrpg.vercel.app/
   Spielleitungs-Seite gibt es einen freien Würfler – falls mal keine echten Würfel da sind.
 - **Kampf-Übersicht** (`/fight`) – für Spieler & Spielleitung: wer kämpft, wer am Zug ist, wie viele KP. Initiative per Drag & Drop oder „Nach Init sortieren“, Rundenzähler,
   „Nächster Zug“ (überspringt KO-Pokémon), KP direkt eintippen oder mit −/+ ändern, Zustände,
-  aufklappbare Attacken-Übersicht. Gewürfelt wird am Tisch. Wilde Pokémon hinzufügen und fangen lassen.
+  aufklappbare Attacken-Übersicht. Gewürfelt wird am Tisch. Wilde Pokémon hinzufügen.
+  **Status-Effekte**: Bei „Nächster Zug“ wird Schaden durch Verbrennung/Gift automatisch abgezogen,
+  dazu erscheinen Hinweise (Paralyse halbiert Init, Verbrennung −1 Würfel auf physische Attacken,
+  Schlaf/Eis-Erinnerungen). Alle Zahlen & Texte anpassbar in `lib/conditions.ts`.
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
 - **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
   schicken, Teams heilen.
