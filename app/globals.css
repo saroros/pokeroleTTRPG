@@ -429,3 +429,11 @@ details > summary:hover { color: var(--accent); }
 .dm-section-title { grid-column: 1 / -1; margin-top: 18px; }
 .dm-section-title h2 { margin: 0; }
 .dm-badge { font-size: 12px; padding: 2px 8px; border: 1px dashed #aaa; border-radius: 6px; color: #ddd; }
+
+/* Trainer-Label im Kampf */
+.trainer-tag {
+  display: inline-block; font-size: 12px; font-weight: 600; color: #fff;
+  padding: 1px 8px; border-radius: 6px; margin-bottom: 3px; line-height: 1.5;
+}
+.trainer-tag a { color: #fff; text-decoration: none; }
+.trainer-tag a:hover { text-decoration: underline; }

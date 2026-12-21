@@ -14,7 +14,7 @@ Live: https://pokerole-ttrpg.vercel.app/
   Attacken, Modifikatoren und erlittener Schaden bleiben erhalten. Regionalformen werden beibehalten.
 - **Würfeln (optional)** – auf der Trainerseite sind Würfelwerte und Attacken klickbar, auf der
   Spielleitungs-Seite gibt es einen freien Würfler – falls mal keine echten Würfel da sind.
-- **Kampf-Übersicht** (`/fight`) – für Spieler & Spielleitung: wer kämpft, wer am Zug ist, wie viele KP. Initiative per Drag & Drop oder „Nach Init sortieren“, Rundenzähler,
+- **Kampf-Übersicht** (`/fight`) – für Spieler & Spielleitung: farbiges Trainer-Label pro Pokémon (Trainer der Spielleitung als „Gegner“), wer kämpft, wer am Zug ist, wie viele KP. Initiative per Drag & Drop oder „Nach Init sortieren“, Rundenzähler,
   „Nächster Zug“ (überspringt KO-Pokémon), KP direkt eintippen oder mit −/+ ändern, Zustände,
   aufklappbare Attacken-Übersicht. Gewürfelt wird am Tisch. Wilde Pokémon hinzufügen.
   **Status-Effekte**: Bei „Nächster Zug“ wird Schaden automatisch abgezogen (Verbrennung/Gift 2,

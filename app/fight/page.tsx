@@ -8,6 +8,21 @@ import { canStillEvolve } from "@/lib/held-triggers";
 import { addWildPokemon } from "@/app/actions/fight";
 import FightBoard, { type FightRow } from "./FightBoard";
 
+/** Hintergrundfarben für die Trainer-Labels (weisse Schrift gut lesbar) */
+const TRAINER_COLORS = [
+  "#2471a3",
+  "#1e8449",
+  "#b9770e",
+  "#7d3c98",
+  "#148f77",
+  "#b03a7e",
+  "#a04000",
+  "#2e4053",
+  "#c0392b",
+  "#5d6d7e",
+];
+const WILD_COLOR = "#4d5656";
+
 export default async function FightPage() {
   const [config, entries] = await Promise.all([
     db.fightConfig.findUnique({ where: { id: "global" } }),
@@ -17,44 +32,57 @@ export default async function FightPage() {
     }),
   ]);
 
-  const rows: FightRow[] = await Promise.all(entries.map(async (e) => {
-    const mon = e.pokemon;
-    const defMods = heldDefenseMods(mon.heldItem?.slug, await canStillEvolve(mon));
-    return {
-      entryId: e.id,
-      pokemonId: mon.id,
-      name: mon.nickname || prettyName(mon.speciesName),
-      species: prettyName(mon.speciesName),
-      level: mon.level,
-      trainerName: mon.trainer.isNpc ? "Wild" : mon.trainer.name,
-      trainerSlug: mon.trainer.isNpc ? null : mon.trainer.slug,
-      isWild: mon.trainer.isNpc,
-      spriteUrl: mon.spriteUrl,
-      types: (Array.isArray(mon.types) ? mon.types : []) as string[],
-      hpCurrent: mon.hpCurrent,
-      hpMax: mon.hpMax,
-      condition: mon.condition,
-      conditionTurns: mon.conditionTurns,
-      heldItemName: mon.heldItem?.name ?? "",
-      heldItemSprite: mon.heldItem?.spriteUrl ?? "",
-      heldItemSlug: mon.heldItem?.slug ?? null,
-      heldEffect: heldEffectText(mon.heldItem),
-      isMega: !!mon.megaBase,
-      canMega: !mon.megaBase && !!megaFormFor(mon.heldItem?.effect, mon.speciesName),
-      initDice: asStats(mon.diceStats).speed,
-      defDice: asStats(mon.diceStats).defense + defMods.def,
-      spDefDice: asStats(mon.diceStats)["special-defense"] + defMods.spDef,
-      defBonus: defMods.def + defMods.spDef > 0 ? mon.heldItem?.name ?? "" : "",
-      moves: asMoves(mon.moves).map((m) => ({
-        name: m.name,
-        type: m.type,
-        damageClass: m.damageClass,
-        powerDice: m.powerDice,
-        accuracyDc: m.accuracyDc,
-        flavorText: m.flavorText ?? null,
-      })),
-    };
-  }));
+  // Feste Farbe pro Trainer: nach Erstellungsdatum der Trainer im Kampf durchnummeriert
+  const fightTrainers = [
+    ...new Map(
+      entries.filter((e) => !e.pokemon.trainer.isNpc).map((e) => [e.pokemon.trainer.id, e.pokemon.trainer]),
+    ).values(),
+  ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const trainerColors = new Map(fightTrainers.map((t, i) => [t.id, TRAINER_COLORS[i % TRAINER_COLORS.length]]));
+
+  const rows: FightRow[] = await Promise.all(
+    entries.map(async (e) => {
+      const mon = e.pokemon;
+      const defMods = heldDefenseMods(mon.heldItem?.slug, await canStillEvolve(mon));
+      return {
+        entryId: e.id,
+        pokemonId: mon.id,
+        name: mon.nickname || prettyName(mon.speciesName),
+        species: prettyName(mon.speciesName),
+        level: mon.level,
+        trainerName: mon.trainer.isNpc ? "Wild" : mon.trainer.dmOnly ? "Gegner" : mon.trainer.name,
+        // Trainer der Spielleitung werden für die Spieler nicht verlinkt
+        trainerSlug: mon.trainer.isNpc || mon.trainer.dmOnly ? null : mon.trainer.slug,
+        trainerColor: mon.trainer.isNpc ? WILD_COLOR : (trainerColors.get(mon.trainer.id) ?? TRAINER_COLORS[0]),
+        isWild: mon.trainer.isNpc,
+      isEnemy: mon.trainer.isNpc || mon.trainer.dmOnly,
+        spriteUrl: mon.spriteUrl,
+        types: (Array.isArray(mon.types) ? mon.types : []) as string[],
+        hpCurrent: mon.hpCurrent,
+        hpMax: mon.hpMax,
+        condition: mon.condition,
+        conditionTurns: mon.conditionTurns,
+        heldItemName: mon.heldItem?.name ?? "",
+        heldItemSprite: mon.heldItem?.spriteUrl ?? "",
+        heldItemSlug: mon.heldItem?.slug ?? null,
+        heldEffect: heldEffectText(mon.heldItem),
+        isMega: !!mon.megaBase,
+        canMega: !mon.megaBase && !!megaFormFor(mon.heldItem?.effect, mon.speciesName),
+        initDice: asStats(mon.diceStats).speed,
+        defDice: asStats(mon.diceStats).defense + defMods.def,
+        spDefDice: asStats(mon.diceStats)["special-defense"] + defMods.spDef,
+        defBonus: defMods.def + defMods.spDef > 0 ? (mon.heldItem?.name ?? "") : "",
+        moves: asMoves(mon.moves).map((m) => ({
+          name: m.name,
+          type: m.type,
+          damageClass: m.damageClass,
+          powerDice: m.powerDice,
+          accuracyDc: m.accuracyDc,
+          flavorText: m.flavorText ?? null,
+        })),
+      };
+    }),
+  );
 
   return (
     <main>
@@ -71,7 +99,6 @@ export default async function FightPage() {
         </div>
 
         <aside className="side-stack">
-
           <section className="panel panel-orange">
             <h3>🌿 Wildes Pokémon</h3>
             <form action={addWildPokemon} className="stack">

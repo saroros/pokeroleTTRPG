@@ -27,8 +27,11 @@ export type FightRow = {
   species: string;
   level: number;
   trainerName: string;
+  trainerColor: string;
   trainerSlug: string | null;
   isWild: boolean;
+  /** Wild oder Trainer der Spielleitung → rote Markierung */
+  isEnemy: boolean;
   spriteUrl: string;
   types: string[];
   hpCurrent: number;
@@ -173,7 +176,9 @@ export default function FightBoard({
           {active ? (
             <p>
               <span className="turn-marker">▶ Am Zug:</span> <b>{active.name}</b>{" "}
-              <span className="muted">({active.trainerName})</span>
+              <span className="trainer-tag" style={{ background: active.trainerColor }}>
+                {active.trainerName}
+              </span>
             </p>
           ) : null}
           {turnNote ? (
@@ -307,7 +312,7 @@ function FightRowView({
     <div
       className={[
         "fight-row",
-        r.isWild ? "enemy" : "player",
+        r.isEnemy ? "enemy" : "player",
         isActive ? "active" : "",
         fainted ? "fainted" : "",
         isDragging ? "dragging" : "",
@@ -327,6 +332,9 @@ function FightRowView({
         )}
 
         <div className="who">
+          <div className="trainer-tag" style={{ background: r.trainerColor }}>
+            {r.trainerSlug ? <a href={`/trainer/${r.trainerSlug}`}>{r.trainerName}</a> : r.trainerName}
+          </div>
           <div className="pixel">
             {isActive ? "▶ " : ""}
             {r.isMega ? <span className="mega-badge">MEGA</span> : null}
@@ -334,8 +342,7 @@ function FightRowView({
           </div>
           <div className="row tiny muted" style={{ gap: 6 }}>
             <span>
-              {r.name !== r.species ? `${r.species} · ` : ""}Lv {r.level} ·{" "}
-              {r.trainerSlug ? <a href={`/trainer/${r.trainerSlug}`}>{r.trainerName}</a> : r.trainerName}
+              {r.name !== r.species ? `${r.species} · ` : ""}Lv {r.level}
             </span>
             <TypeBadges types={r.types} />
           </div>
