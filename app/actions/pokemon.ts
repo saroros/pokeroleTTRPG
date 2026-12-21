@@ -18,10 +18,19 @@ import {
   type EvolutionOption,
 } from "@/lib/pokeapi";
 import { buildPokemonData } from "@/lib/pokemon-factory";
+import { repositionInFight } from "@/lib/fight-order";
+import { conditionRule } from "@/lib/conditions";
 import { asMoves, asStats, prettyName, STAT_KEYS } from "@/lib/types";
 
 const statusEnum = z.enum(["ACTIVE", "BOX", "DEAD"]);
 const conditionEnum = z.enum(["NONE", "BRN", "PAR", "PSN", "TOX", "SLP", "FRZ", "FNT"]);
+
+/** Ändert sich durch den Zustand der Init (z. B. Paralyse), wird das Pokémon im Kampf neu eingeordnet. */
+async function reorderIfInitChanged(pokemonId: string, oldCondition: string, newCondition: string) {
+  if (oldCondition === newCondition) return;
+  const m = (c: string) => conditionRule(c)?.initMultiplier ?? 1;
+  if (m(oldCondition) !== m(newCondition)) await repositionInFight(pokemonId);
+}
 
 async function trainerSlugOf(pokemonId: string) {
   const mon = await db.pokemonInstance.findUnique({
@@ -136,6 +145,7 @@ export async function updateHpCurrent(formData: FormData): Promise<void> {
     where: { id: mon.id },
     data: { hpCurrent, condition, ...(condition !== mon.condition ? { conditionTurns: 0 } : {}) },
   });
+  await reorderIfInitChanged(mon.id, mon.condition, condition);
   revalidateTrainerPages(p.trainerSlug || (await trainerSlugOf(mon.id)));
 }
 
@@ -214,10 +224,15 @@ export async function updatePokemonCondition(formData: FormData): Promise<void> 
     { trainerSlug: z.string().optional(), pokemonId: id, condition: conditionEnum },
     formData
   );
+  const before = await db.pokemonInstance.findUniqueOrThrow({
+    where: { id: p.pokemonId },
+    select: { condition: true },
+  });
   await db.pokemonInstance.update({
     where: { id: p.pokemonId },
     data: { condition: p.condition as ConditionStatus, conditionTurns: 0 },
   });
+  await reorderIfInitChanged(p.pokemonId, before.condition, p.condition);
   revalidateTrainerPages(p.trainerSlug || (await trainerSlugOf(p.pokemonId)));
 }
 

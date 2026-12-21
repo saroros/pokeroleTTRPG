@@ -73,9 +73,11 @@ export default function FightBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const busy = useRef(false);
+  const latest = useRef(initialRows);
 
   // Server-Daten übernehmen (nach Aktionen oder Polling)
   useEffect(() => {
+    latest.current = initialRows;
     if (!busy.current) setRows(initialRows);
   }, [initialRows]);
 
@@ -99,6 +101,8 @@ export default function FightBoard({
         alert(e instanceof Error ? e.message : String(e));
       } finally {
         busy.current = false;
+        // Stand vom Server übernehmen (z. B. neue Reihenfolge nach Paralyse)
+        setRows(latest.current);
       }
     });
 

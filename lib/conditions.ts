@@ -19,27 +19,31 @@ export type ConditionRule = {
   turnHint?: string;
 };
 
-const fraction = (hpMax: number, part: number) => Math.max(1, Math.floor(hpMax * part));
+// Fixer Schaden pro Zug (unsere KP sind klein – Prozentschaden wäre zu viel)
+const STATUS_DAMAGE = 2;
+// Ab welchem d20-Wurf ein schlafendes Pokémon aufwacht
+const WAKE_UP_DC = 11;
 
 export const CONDITION_RULES: Record<string, ConditionRule> = {
   BRN: {
     name: "Verbrennung",
     icon: "🔥",
-    turnDamage: (hpMax) => fraction(hpMax, 1 / 16),
+    turnDamage: () => STATUS_DAMAGE,
     physicalDiceMod: -1,
-    hint: "Verbrannt: 1/16 KP Schaden pro Zug · physische Attacken −1 Schadenswürfel",
+    hint: `Verbrannt: ${STATUS_DAMAGE} Schaden pro Zug · physische Attacken −1 Schadenswürfel`,
   },
   PSN: {
     name: "Vergiftung",
     icon: "☠️",
-    turnDamage: (hpMax) => fraction(hpMax, 1 / 8),
-    hint: "Vergiftet: 1/8 KP Schaden pro Zug",
+    turnDamage: () => STATUS_DAMAGE,
+    hint: `Vergiftet: ${STATUS_DAMAGE} Schaden pro Zug`,
   },
   TOX: {
     name: "schwere Vergiftung",
     icon: "🫧",
-    turnDamage: (hpMax, turn) => fraction(hpMax, turn / 16),
-    hint: "Schwer vergiftet: Schaden steigt jeden Zug (1/16, 2/16, 3/16 … KP)",
+    // 2, 3, 4, … Schaden
+    turnDamage: (_hpMax, turn) => STATUS_DAMAGE + (turn - 1),
+    hint: `Schwer vergiftet: ${STATUS_DAMAGE} Schaden, jeden Zug +1 (${STATUS_DAMAGE}, ${STATUS_DAMAGE + 1}, ${STATUS_DAMAGE + 2} …)`,
   },
   PAR: {
     name: "Paralyse",
@@ -51,8 +55,8 @@ export const CONDITION_RULES: Record<string, ConditionRule> = {
   SLP: {
     name: "Schlaf",
     icon: "💤",
-    hint: "Schläft: kann nicht angreifen",
-    turnHint: "Schläft – kann nicht angreifen. Wacht nach 1–3 Zügen auf (Spielleitung würfelt d3 beim Einschlafen)",
+    hint: `Schläft: kann nicht angreifen · Aufwach-Wurf d20 ≥ ${WAKE_UP_DC}`,
+    turnHint: `Aufwach-Wurf: Spieler würfelt d20 – ab ${WAKE_UP_DC} wacht es auf und kann handeln, sonst schläft es weiter`,
   },
   FRZ: {
     name: "Einfrieren",
