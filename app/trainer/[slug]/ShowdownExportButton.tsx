@@ -12,21 +12,20 @@ export default function ShowdownExportButton({ text }: { text: string }) {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
-    } catch (e: any) {
-      // Fallback: prompt (oder du machst hier ein hidden textarea)
-      setError("Clipboard blocked. Copy manually from the box below.");
+    } catch {
+      setError("Zwischenablage blockiert – bitte unten manuell kopieren.");
     }
   }
 
   return (
-    <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+    <div className="row">
       <button type="button" onClick={copy} disabled={!text.trim()}>
-        📋 Showdown export
+        📋 Showdown-Export
       </button>
 
-      {copied ? <div style={{ color: "green" }}>Copied!</div> : null}
+      {copied ? <span className="small" style={{ color: "var(--accent)" }}>Kopiert!</span> : null}
       {error ? (
-        <div style={{ color: "crimson" }}>
+        <div className="small" style={{ color: "crimson", width: "100%" }}>
           {error}
           <textarea readOnly value={text} rows={10} style={{ width: "100%", marginTop: 8 }} />
         </div>

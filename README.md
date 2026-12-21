@@ -1,39 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PokéTTRPG Team Builder
 
-## Getting Started
+Web-App für unsere Pokérole-Runde: Trainer & Teams verwalten, Kämpfe tracken, würfeln.
+Live: https://pokerole-ttrpg.vercel.app/
 
-First, run the development server:
+## Funktionen
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Trainer** – Charakterbogen (Attribute, soziale Werte, Backstory), Items & Pokécoins mit Autosave, Trainer-Level.
+- **Pokémon** – aus der [PokéAPI](https://pokeapi.co/) anlegen (Name oder Nr.), Team (max. 6) / Box / Friedhof,
+  Typen + Schwächen/Resistenzen, Würfelwerte mit Modifikatoren, KP, Zustände, Notizen, Showdown-Export.
+- **Level-up & Attacken** – „▲ Level-up“ zeigt neu lernbare Attacken (NEU-Badge); bei 4 Attacken wählt man,
+  welche ersetzt wird. Andere Attacken (TM, Tutor) per Freitext.
+- **Entwicklung** – mögliche Entwicklungen inkl. Bedingung („ab Lv 16“, „mit Feuerstein“…). Level, Spitzname,
+  Attacken, Modifikatoren und erlittener Schaden bleiben erhalten. Regionalformen werden beibehalten.
+- **Würfeln** – Würfelwerte und Attacken sind klickbar. Gewürfelt wird auf dem Server, jedes Ergebnis landet
+  im gemeinsamen Kampf-Log.
+- **Kampf-Tracker** (`/fight`) – Initiative per Drag & Drop oder „Nach Init sortieren“, Rundenzähler,
+  „Nächster Zug“ (überspringt KO-Pokémon), KP ±/Zustände direkt in der Liste, Attacken mit Ziel würfeln
+  und Schaden mit einem Klick anwenden. Wilde Pokémon hinzufügen und von einem Trainer fangen lassen.
+  Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
+- **Spielleitung** (`/dm`) – alle Teams mit KP & Zuständen auf einen Blick, Pokémon direkt in den Kampf
+  schicken, Teams heilen.
+
+Es gibt bewusst kein Login – der Link wird nur in der Gruppe geteilt.
+
+## Würfelregeln (siehe `lib/rules.ts`)
+
+| Was | Regel |
+| --- | --- |
+| Würfelstufe eines Werts | Basiswert → Stufe 1–10 (≤40 = 1, ≤60 = 2, ≤80 = 3, ≤99 = 4, dann je +10 eine Stufe) + Modifikator |
+| KP | Stufe × 5 + 10 |
+| Treffer | 1d20 ≥ DC; DC = 21 − Genauigkeit/5 (abgerundet auf 10er). 20 = kritisch, 1 = Patzer |
+| Schaden | (Stufe der Attacken-Power)d6. Mit Ziel wird der Typ-Multiplikator als Vorschlag verrechnet |
+| Wert würfeln | (Würfelstufe)d6 |
+
+## Technik
+
+Next.js 16 (App Router, Server Actions) · React 19 · Prisma 7 + PostgreSQL · Zod.
+
+```
+app/
+  actions/        Server Actions: trainer.ts, pokemon.ts, fight.ts, dice.ts
+  components/     geteilte UI (TypeBadge, HpBar, Würfel-Buttons, Würfel-Popup …)
+  trainer/[slug]/ Trainerseite (PokemonCard, EvolutionPanel, Charakterbogen …)
+  fight/          Kampf-Tracker (FightBoard, FightLog)
+  dm/             Spielleitung
+lib/
+  rules.ts        Würfelstufen, DC, KP
+  pokeapi.ts      PokéAPI-Zugriff inkl. Entwicklungen
+  dice.ts         Würfeln (serverseitig)
+  types.ts        geteilte Typen, Labels, Typ-Farben
+prisma/           Schema & Migrationen
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Schriften: **Jersey 10** (Pixelfont) nur für Titel & grosse Zahlen (`h1–h3`, Klasse `.pixel`),
+**Inter** für alles andere.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Lokal entwickeln
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+# .env mit DATABASE_URL anlegen (z. B. per `vercel env pull .env`)
+npx prisma migrate deploy   # Migrationen anwenden
+npx prisma generate
+npm run dev
+```
 
-## Learn More
+### Neue Migrationen
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-"# pokeroleTTRPG" 
-"# pokeroleTTRPG" 
-"# pokeroleTTRPG" 
+Schema in `prisma/schema.prisma` ändern, dann `npx prisma migrate dev --name beschreibung`.
+**Vor dem Deploy** die Migration auf der Produktions-DB ausführen: `npx prisma migrate deploy`
+(mit der Produktions-`DATABASE_URL`). Migrationen möglichst additiv halten (neue Spalten mit Default),
+damit die alte Version während des Deploys weiterläuft.

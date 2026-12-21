@@ -1,0 +1,258 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { id, parseForm, revalidateTrainerPages, slug } from "@/lib/action-utils";
+import { buildPokemonData } from "@/lib/pokemon-factory";
+import { asStats, displayMonName } from "@/lib/types";
+
+const CONFIG_ID = "global";
+const NPC_SLUG = "wilde-pokemon";
+
+async function getConfig() {
+  return db.fightConfig.upsert({
+    where: { id: CONFIG_ID },
+    create: { id: CONFIG_ID },
+    update: {},
+  });
+}
+
+async function getNpcTrainer() {
+  return db.trainer.upsert({
+    where: { slug: NPC_SLUG },
+    create: { name: "Wilde Pokémon", slug: NPC_SLUG, editKey: "", isNpc: true },
+    update: { isNpc: true },
+  });
+}
+
+async function nextOrder() {
+  const max = await db.fightEntry.aggregate({ _max: { order: true } });
+  return (max._max.order ?? 0) + 1;
+}
+
+function refreshFight(trainerSlug?: string | null) {
+  revalidatePath("/fight");
+  if (trainerSlug) revalidateTrainerPages(trainerSlug);
+}
+
+export async function addPokemonToFight(formData: FormData): Promise<void> {
+  const p = parseForm({ trainerSlug: z.string().optional(), pokemonId: id }, formData);
+
+  const existing = await db.fightEntry.findUnique({ where: { pokemonId: p.pokemonId } });
+  if (!existing) {
+    await db.fightEntry.create({ data: { pokemonId: p.pokemonId, order: await nextOrder() } });
+  }
+  refreshFight(p.trainerSlug);
+}
+
+/** Fügt alle kampffähigen Team-Pokémon eines Trainers hinzu. */
+export async function addTeamToFight(formData: FormData): Promise<void> {
+  const p = parseForm({ trainerSlug: slug }, formData);
+  const trainer = await db.trainer.findUniqueOrThrow({
+    where: { slug: p.trainerSlug },
+    include: {
+      pokemons: {
+        where: { status: "ACTIVE", fightEntry: null, condition: { not: "FNT" } },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+
+  let order = await nextOrder();
+  for (const mon of trainer.pokemons) {
+    await db.fightEntry.create({ data: { pokemonId: mon.id, order: order++ } });
+  }
+  refreshFight(p.trainerSlug);
+}
+
+export async function addWildPokemon(formData: FormData): Promise<void> {
+  const p = parseForm(
+    {
+      speciesName: z.string().trim().min(1),
+      level: z.coerce.number().int().min(1).max(100).default(5),
+      nickname: z.string().default(""),
+      count: z.coerce.number().int().min(1).max(6).default(1),
+    },
+    formData
+  );
+
+  const npc = await getNpcTrainer();
+  const data = await buildPokemonData(p.speciesName, p.level, p.nickname);
+
+  let order = await nextOrder();
+  for (let i = 0; i < p.count; i++) {
+    const mon = await db.pokemonInstance.create({
+      data: {
+        ...data,
+        nickname: p.count > 1 ? `${p.nickname || "Wild"} ${i + 1}` : p.nickname,
+        trainerId: npc.id,
+        status: "ACTIVE",
+      },
+    });
+    await db.fightEntry.create({ data: { pokemonId: mon.id, order: order++ } });
+  }
+
+  await db.fightLog.create({
+    data: {
+      kind: "info",
+      text: `🌿 ${p.count > 1 ? `${p.count}× ` : ""}wildes ${displayMonName({ speciesName: data.speciesName, nickname: "" })} (Lv ${p.level}) erscheint!`,
+    },
+  });
+  refreshFight();
+}
+
+/**
+ * Entfernt einen Eintrag aus dem Kampf. Wilde Pokémon (NPC) werden dabei ganz gelöscht,
+ * Pokémon von Spielern bleiben natürlich erhalten.
+ */
+export async function removeFightEntry(formData: FormData): Promise<void> {
+  const p = parseForm({ entryId: id }, formData);
+  const entry = await db.fightEntry.findUnique({
+    where: { id: p.entryId },
+    include: { pokemon: { include: { trainer: true } } },
+  });
+  if (!entry) return refreshFight();
+
+  const config = await getConfig();
+  if (config.activeEntryId === entry.id) {
+    await db.fightConfig.update({ where: { id: CONFIG_ID }, data: { activeEntryId: "" } });
+  }
+
+  if (entry.pokemon.trainer.isNpc) {
+    await db.pokemonInstance.delete({ where: { id: entry.pokemonId } });
+  } else {
+    await db.fightEntry.delete({ where: { id: entry.id } });
+  }
+  refreshFight(entry.pokemon.trainer.isNpc ? null : entry.pokemon.trainer.slug);
+}
+
+export async function reorderFightEntries(entryIds: string[]): Promise<void> {
+  const ids = z.array(z.string().min(1)).parse(entryIds);
+  await db.$transaction(
+    ids.map((entryId, idx) =>
+      db.fightEntry.update({ where: { id: entryId }, data: { order: idx + 1 } })
+    )
+  );
+  refreshFight();
+}
+
+/** Sortiert nach Init-Würfel (absteigend), bei Gleichstand nach Basis-Init. */
+export async function sortFightByInitiative(): Promise<void> {
+  const entries = await db.fightEntry.findMany({ include: { pokemon: true } });
+  const sorted = entries.sort((a, b) => {
+    const da = asStats(a.pokemon.diceStats).speed;
+    const dbb = asStats(b.pokemon.diceStats).speed;
+    if (dbb !== da) return dbb - da;
+    return asStats(b.pokemon.baseStats).speed - asStats(a.pokemon.baseStats).speed;
+  });
+  await reorderFightEntries(sorted.map((e) => e.id));
+}
+
+/** Nächster Zug: springt zum nächsten kampffähigen Pokémon; am Ende beginnt eine neue Runde. */
+export async function nextTurn(): Promise<void> {
+  const config = await getConfig();
+  const entries = await db.fightEntry.findMany({
+    orderBy: { order: "asc" },
+    include: { pokemon: true },
+  });
+  const able = entries.filter((e) => e.pokemon.condition !== "FNT" && e.pokemon.hpCurrent > 0);
+  if (able.length === 0) {
+    await db.fightConfig.update({ where: { id: CONFIG_ID }, data: { activeEntryId: "" } });
+    return refreshFight();
+  }
+
+  let round = config.round;
+  let next = able[0];
+
+  if (config.activeEntryId) {
+    const allIdx = entries.findIndex((e) => e.id === config.activeEntryId);
+    // erstes kampffähiges Pokémon NACH dem aktuellen (auch wenn das aktuelle inzwischen KO ist)
+    const after = entries.slice(allIdx + 1).find((e) => able.includes(e));
+    if (allIdx >= 0 && after) {
+      next = after;
+    } else {
+      round += 1;
+      await db.fightLog.create({ data: { kind: "round", text: `— Runde ${round} —` } });
+    }
+  } else if (round === 1) {
+    await db.fightLog.create({ data: { kind: "round", text: "— Runde 1 —" } });
+  }
+
+  await db.fightConfig.update({
+    where: { id: CONFIG_ID },
+    data: { activeEntryId: next.id, round },
+  });
+  refreshFight();
+}
+
+export async function setActiveEntry(entryId: string): Promise<void> {
+  await getConfig();
+  await db.fightConfig.update({ where: { id: CONFIG_ID }, data: { activeEntryId: entryId } });
+  refreshFight();
+}
+
+/** Setzt Runde & Zug zurück und leert das Log. Teilnehmer bleiben. */
+export async function resetFight(): Promise<void> {
+  await getConfig();
+  await db.$transaction([
+    db.fightConfig.update({ where: { id: CONFIG_ID }, data: { round: 1, activeEntryId: "" } }),
+    db.fightLog.deleteMany({}),
+  ]);
+  refreshFight();
+}
+
+/** Beendet den Kampf: alle Einträge raus, wilde Pokémon gelöscht, Log geleert. */
+export async function endFight(): Promise<void> {
+  await getConfig();
+  await db.$transaction([
+    db.pokemonInstance.deleteMany({ where: { trainer: { isNpc: true }, fightEntry: { isNot: null } } }),
+    db.fightEntry.deleteMany({}),
+    db.fightLog.deleteMany({}),
+    db.fightConfig.update({ where: { id: CONFIG_ID }, data: { round: 1, activeEntryId: "" } }),
+  ]);
+  revalidateTrainerPages();
+}
+
+/** Ein wildes Pokémon wird von einem Trainer gefangen. */
+export async function catchWildPokemon(formData: FormData): Promise<void> {
+  const p = parseForm({ pokemonId: id, trainerSlug: slug }, formData);
+
+  const mon = await db.pokemonInstance.findUniqueOrThrow({
+    where: { id: p.pokemonId },
+    include: { trainer: true, fightEntry: true },
+  });
+  if (!mon.trainer.isNpc) throw new Error("Nur wilde Pokémon können gefangen werden.");
+
+  const trainer = await db.trainer.findUniqueOrThrow({ where: { slug: p.trainerSlug } });
+  const activeCount = await db.pokemonInstance.count({
+    where: { trainerId: trainer.id, status: "ACTIVE" },
+  });
+  const status = activeCount < 6 ? "ACTIVE" : "BOX";
+
+  await db.$transaction([
+    ...(mon.fightEntry ? [db.fightEntry.delete({ where: { id: mon.fightEntry.id } })] : []),
+    db.pokemonInstance.update({
+      where: { id: mon.id },
+      data: {
+        trainerId: trainer.id,
+        status,
+        // "Wild 2" o. ä. als Spitzname entfernen
+        nickname: /^Wild( \d+)?$/.test(mon.nickname) ? "" : mon.nickname,
+      },
+    }),
+    db.fightLog.create({
+      data: {
+        kind: "info",
+        text: `🎉 ${trainer.name} hat ${displayMonName(mon)} gefangen! (${status === "ACTIVE" ? "ins Team" : "in die Box"})`,
+      },
+    }),
+  ]);
+
+  refreshFight(trainer.slug);
+}
+
+export async function clearFightLog(): Promise<void> {
+  await db.fightLog.deleteMany({});
+  refreshFight();
+}

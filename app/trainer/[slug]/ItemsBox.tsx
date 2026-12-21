@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { updateTrainerItemsAndMoney } from "@/app/actions";
+import { updateTrainerItemsAndMoney } from "@/app/actions/trainer";
 
 function autoResize(el: HTMLTextAreaElement | null) {
   if (!el) return;
@@ -23,7 +23,7 @@ export default function ItemsBox({
 
   const [isPending, startTransition] = useTransition();
   const taRef = useRef<HTMLTextAreaElement | null>(null);
-  const timer = useRef<any>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     autoResize(taRef.current);
@@ -43,10 +43,10 @@ export default function ItemsBox({
   };
 
   return (
-    <section id="items-container">
+    <section id="items-container" className="panel-blue">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <h2 style={{ margin: 0 }}>Items</h2>
-        <div style={{ fontSize: 14, color: "#666" }}>{isPending ? "Saving..." : "Autosave"}</div>
+        <div className="small muted">{isPending ? "Speichert…" : "Autosave"}</div>
       </div>
 
       <textarea
@@ -63,14 +63,13 @@ export default function ItemsBox({
           padding: 10,
           marginTop: 8,
           border: "1px solid rgb(121, 190, 255)",
-          fontFamily: "inherit",
-          fontSize: 20,
-          lineHeight: 1.4,
+          fontSize: 14,
+          lineHeight: 1.5,
         }}
       />
 
       <div style={{ marginTop: 12 }}>
-        <div style={{ fontWeight: 700, marginBottom: 6 }}>$ Pokécoins</div>
+        <div className="pixel" style={{ fontSize: 24, marginBottom: 6 }}>$ Pokécoins</div>
         <input
           type="number"
           value={money}
@@ -83,7 +82,6 @@ export default function ItemsBox({
             width: 200,
             padding: 10,
             border: "1px solid rgb(121, 190, 255)",
-            fontFamily: "inherit",
           }}
         />
       </div>

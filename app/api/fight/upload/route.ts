@@ -34,8 +34,9 @@ export async function POST(req: Request) {
 
     revalidatePath("/fight");
     return NextResponse.redirect(new URL("/fight", req.url), { status: 303 });
-  } catch (err: any) {
+  } catch (err) {
     console.error("UPLOAD ERROR:", err);
-    return NextResponse.json({ ok: false, error: String(err?.message ?? err) }, { status: 500 });
+    const message = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }

@@ -38,6 +38,9 @@ model Trainer {
   backstory         String @default("")
   favoriteLegendary String @default("")
 
+  // NPC-Trainer (z. B. "Wilde Pokémon" der Spielleitung) erscheinen nicht in der Trainerliste
+  isNpc Boolean @default(false)
+
   pokemons PokemonInstance[]
 }
 
@@ -95,5 +98,19 @@ model FightConfig {
   headerImageUrl     String   @default("")
   headerImageUrl2    String   @default("")
 
+  // Kampf-Tracker
+  round              Int      @default(1)
+  activeEntryId      String   @default("")
+
   updatedAt          DateTime @updatedAt
+}
+
+model FightLog {
+  id        String   @id @default(cuid())
+  kind      String   @default("info") // roll | attack | info | round
+  text      String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

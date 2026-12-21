@@ -1,25 +1,112 @@
 export const dynamic = "force-dynamic";
 
+import Link from "next/link";
 import { db } from "@/lib/db";
+import { asStats, CONDITIONS, prettyName } from "@/lib/types";
+import { addPokemonToFight, addTeamToFight } from "@/app/actions/fight";
+import { healTeam } from "@/app/actions/pokemon";
+import HpBar from "@/app/components/HpBar";
+import { TypeBadges } from "@/app/components/TypeBadge";
+import DiceRoller from "@/app/components/DiceRoller";
+
+const CONDITION_LABEL = Object.fromEntries(CONDITIONS.map((c) => [c.value, c.label]));
 
 export default async function DMPage() {
-  const trainers = await db.trainer.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { pokemons: true },
-  });
+  const [trainers, fightCount, config] = await Promise.all([
+    db.trainer.findMany({
+      where: { isNpc: false },
+      orderBy: { name: "asc" },
+      include: {
+        pokemons: {
+          where: { status: "ACTIVE" },
+          orderBy: { createdAt: "asc" },
+          include: { fightEntry: { select: { id: true } } },
+        },
+      },
+    }),
+    db.fightEntry.count(),
+    db.fightConfig.findUnique({ where: { id: "global" } }),
+  ]);
 
   return (
-    <main style={{ padding: 16, fontFamily: "system-ui" }}>
-      <h1>DM Dashboard</h1>
-      <ul>
-        {trainers.map((t) => (
-          <li key={t.id} style={{ marginBottom: 10 }}>
-            <div><b>{t.name}</b></div>
-            <div>Pokémon: {t.pokemons.length}</div>
-            <div><code>/trainer/{t.slug}</code></div>
-          </li>
-        ))}
-      </ul>
+    <main>
+      <div className="row-between">
+        <h1>🎲 Spielleitung</h1>
+        <Link href="/fight">
+          <button type="button" className="btn-big btn-primary">
+            ⚔️ Kampf ({fightCount}) · Runde {config?.round ?? 1}
+          </button>
+        </Link>
+      </div>
+      <p className="muted" style={{ marginTop: 8 }}>
+        Alle Teams auf einen Blick. Pokémon hier direkt in den Kampf schicken.
+      </p>
+
+      <div className="fight-grid">
+        <div className="dm-grid" style={{ marginTop: 0 }}>
+          {trainers.map((t) => (
+            <section key={t.id} className="panel">
+              <div className="row-between">
+                <Link href={`/trainer/${t.slug}`}>
+                  <h3 style={{ margin: 0 }}>{t.name}</h3>
+                </Link>
+                <span className="small muted">
+                  Lvl {t.level} · ${t.money}
+                </span>
+              </div>
+
+              <div style={{ marginTop: 8 }}>
+                {t.pokemons.length === 0 ? <p className="small muted">Kein Team.</p> : null}
+                {t.pokemons.map((m) => (
+                  <div key={m.id} className="dm-mon">
+                    {m.spriteUrl ? <img src={m.spriteUrl} alt={m.speciesName} width={44} height={44} /> : <span />}
+                    <div className="stack" style={{ gap: 3 }}>
+                      <div className="row" style={{ gap: 6 }}>
+                        <b>{m.nickname || prettyName(m.speciesName)}</b>
+                        <span className="tiny muted">Lv {m.level}</span>
+                        {m.condition !== "NONE" ? <span className="tiny">{CONDITION_LABEL[m.condition]}</span> : null}
+                      </div>
+                      <HpBar current={m.hpCurrent} max={m.hpMax} />
+                      <div className="row tiny muted" style={{ gap: 6 }}>
+                        <span>
+                          {m.hpCurrent}/{m.hpMax} KP · Init {asStats(m.diceStats).speed}
+                        </span>
+                        <TypeBadges types={(Array.isArray(m.types) ? m.types : []) as string[]} />
+                      </div>
+                    </div>
+                    <form action={addPokemonToFight}>
+                      <input type="hidden" name="pokemonId" value={m.id} />
+                      <input type="hidden" name="trainerSlug" value={t.slug} />
+                      <button type="submit" className="btn-sm" disabled={!!m.fightEntry} title="Zum Kampf">
+                        {m.fightEntry ? "✓" : "⚔️"}
+                      </button>
+                    </form>
+                  </div>
+                ))}
+              </div>
+
+              <div className="row" style={{ marginTop: 10 }}>
+                <form action={addTeamToFight}>
+                  <input type="hidden" name="trainerSlug" value={t.slug} />
+                  <button type="submit" className="btn-sm">
+                    ⚔️ Ganzes Team
+                  </button>
+                </form>
+                <form action={healTeam}>
+                  <input type="hidden" name="trainerSlug" value={t.slug} />
+                  <button type="submit" className="btn-sm">
+                    ❤️ Heilen
+                  </button>
+                </form>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <aside className="side-stack">
+          <DiceRoller />
+        </aside>
+      </div>
     </main>
   );
 }

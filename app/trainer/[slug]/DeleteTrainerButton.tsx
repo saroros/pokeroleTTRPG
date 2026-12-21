@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteTrainer } from "@/app/actions";
+import { deleteTrainer } from "@/app/actions/trainer";
 
 export default function DeleteTrainerButton({ trainerSlug }: { trainerSlug: string }) {
   return (
@@ -8,24 +8,14 @@ export default function DeleteTrainerButton({ trainerSlug }: { trainerSlug: stri
       action={deleteTrainer}
       onSubmit={(e) => {
         const ok = window.confirm(
-          "Really delete this trainer?\n\nThis will also delete ALL Pokémon of the trainer.\nThis cannot be undone."
+          "Trainer wirklich löschen?\n\nAlle Pokémon dieses Trainers werden ebenfalls gelöscht.\nDas kann nicht rückgängig gemacht werden."
         );
         if (!ok) e.preventDefault();
       }}
-      style={{ marginTop: 24 }}
     >
       <input type="hidden" name="trainerSlug" value={trainerSlug} />
-      <button
-        type="submit"
-        style={{
-          border: "1px solid #b00",
-          background: "#fff",
-          color: "#b00",
-          padding: "8px 12px",
-          cursor: "pointer",
-        }}
-      >
-        Delete Trainer
+      <button type="submit" className="btn-danger">
+        🗑 Trainer löschen
       </button>
     </form>
   );

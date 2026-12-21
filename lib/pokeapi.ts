@@ -2,9 +2,10 @@ import { StatKey, diceTier, accuracyToDC } from "./rules";
 
 const POKEAPI = "https://pokeapi.co/api/v2";
 
-type PokePokemon = {
+export type PokePokemon = {
   id: number;
   name: string;
+  species: { name: string; url: string };
   sprites?: { front_default?: string | null };
   stats: { base_stat: number; stat: { name: StatKey } }[];
   types: { slot: number; type: { name: string } }[];
@@ -17,7 +18,7 @@ type PokePokemon = {
   }[];
 };
 
-type PokeMove = {
+export type PokeMove = {
   name: string;
   accuracy: number | null;
   power: number | null;
@@ -189,4 +190,152 @@ export function pickMoveHoverText(mv: PokeMove): string | null {
   if (!flavor) return null;
 
   return flavor.replace(/\f/g, " ").trim();
+}
+
+
+/** Wandelt eine PokéAPI-Attacke in das gespeicherte Format um. */
+export function toStoredMove(mv: PokeMove, learnedAt?: number): MoveSummary {
+  return {
+    name: mv.name,
+    power: mv.power,
+    powerDice: mv.power == null ? null : diceTier(mv.power),
+    accuracy: mv.accuracy,
+    accuracyDc: accuracyToDC(mv.accuracy),
+    pp: mv.pp,
+    type: mv.type.name,
+    damageClass: mv.damage_class.name,
+    ...(learnedAt != null ? { learnedAt } : {}),
+    flavorText: pickMoveHoverText(mv),
+  };
+}
+
+export function sortedTypes(p: PokePokemon): string[] {
+  return [...(p.types ?? [])].sort((a, b) => a.slot - b.slot).map((t) => t.type.name);
+}
+
+/* ------------------------------------------------------------------ */
+/* Entwicklungen                                                       */
+/* ------------------------------------------------------------------ */
+
+type PokeSpecies = {
+  name: string;
+  evolution_chain: { url: string } | null;
+  varieties: { is_default: boolean; pokemon: { name: string } }[];
+};
+
+type EvolutionDetail = {
+  trigger: { name: string } | null;
+  min_level: number | null;
+  item: { name: string } | null;
+  held_item: { name: string } | null;
+  min_happiness: number | null;
+  min_affection: number | null;
+  known_move: { name: string } | null;
+  known_move_type: { name: string } | null;
+  location: { name: string } | null;
+  time_of_day: string;
+  gender: number | null;
+};
+
+type ChainLink = {
+  species: { name: string };
+  evolution_details: EvolutionDetail[];
+  evolves_to: ChainLink[];
+};
+
+export type EvolutionOption = {
+  speciesName: string;
+  minLevel: number | null;
+  /** Lesbare Bedingung, z. B. "ab Lv 16" oder "mit Feuerstein". */
+  condition: string;
+};
+
+async function fetchJson<T>(url: string, revalidate = 60 * 60 * 24): Promise<T> {
+  const res = await fetch(url, { next: { revalidate } });
+  if (!res.ok) throw new Error(`PokéAPI fetch failed (${res.status}): ${url}`);
+  return res.json();
+}
+
+const pretty = (n: string) =>
+  n.split("-").map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p)).join(" ");
+
+function describeEvolution(d: EvolutionDetail | undefined): string {
+  if (!d) return "Spezielle Bedingung";
+  const parts: string[] = [];
+  const trigger = d.trigger?.name;
+
+  if (d.min_level) parts.push(`ab Lv ${d.min_level}`);
+  if (trigger === "use-item" && d.item) parts.push(`mit ${pretty(d.item.name)}`);
+  if (trigger === "trade") parts.push("durch Tausch");
+  if (d.held_item) parts.push(`hält ${pretty(d.held_item.name)}`);
+  if (d.min_happiness) parts.push("hohe Freundschaft");
+  if (d.min_affection) parts.push("hohe Zuneigung");
+  if (d.known_move) parts.push(`kennt ${pretty(d.known_move.name)}`);
+  if (d.known_move_type) parts.push(`kennt ${pretty(d.known_move_type.name)}-Attacke`);
+  if (d.location) parts.push(`an Ort: ${pretty(d.location.name)}`);
+  if (d.time_of_day === "day") parts.push("tagsüber");
+  if (d.time_of_day === "night") parts.push("nachts");
+  if (d.gender === 1) parts.push("nur weiblich");
+  if (d.gender === 2) parts.push("nur männlich");
+
+  if (parts.length === 0) {
+    if (trigger === "level-up") return "Level-up (Spezialbedingung)";
+    return trigger ? pretty(trigger) : "Spezielle Bedingung";
+  }
+  return parts.join(", ");
+}
+
+function findLink(link: ChainLink, speciesName: string): ChainLink | null {
+  if (link.species.name === speciesName) return link;
+  for (const next of link.evolves_to) {
+    const found = findLink(next, speciesName);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Mögliche nächste Entwicklungen für ein Pokémon (nach PokéAPI-Name, z. B. "charmander"). */
+export async function getEvolutionOptions(pokemonName: string): Promise<EvolutionOption[]> {
+  const poke = await fetchPokemonByName(pokemonName);
+  const species = await fetchJson<PokeSpecies>(poke.species.url);
+  if (!species.evolution_chain) return [];
+
+  const chain = await fetchJson<{ chain: ChainLink }>(species.evolution_chain.url);
+  const link = findLink(chain.chain, species.name);
+  if (!link) return [];
+
+  return link.evolves_to.map((next) => {
+    // Bei mehreren Wegen den einfachsten (Level-up mit Level) bevorzugen
+    const details = next.evolution_details ?? [];
+    const best = details.find((d) => d.min_level) ?? details[0];
+    return {
+      speciesName: next.species.name,
+      minLevel: best?.min_level ?? null,
+      condition: describeEvolution(best),
+    };
+  });
+}
+
+/**
+ * Lädt das passende Pokémon zu einer Spezies. Regionalformen werden beibehalten,
+ * falls vorhanden (z. B. vulpix-alola -> ninetales-alola).
+ */
+export async function fetchPokemonForSpecies(
+  speciesName: string,
+  previousPokemonName?: string,
+  previousSpeciesName?: string
+): Promise<PokePokemon> {
+  const species = await fetchJson<PokeSpecies>(
+    `${POKEAPI}/pokemon-species/${encodeURIComponent(speciesName)}`
+  );
+
+  let chosen = species.varieties.find((v) => v.is_default)?.pokemon.name ?? speciesName;
+
+  if (previousPokemonName && previousSpeciesName && previousPokemonName.startsWith(`${previousSpeciesName}-`)) {
+    const suffix = previousPokemonName.slice(previousSpeciesName.length); // z. B. "-alola"
+    const regional = species.varieties.find((v) => v.pokemon.name.endsWith(suffix));
+    if (regional) chosen = regional.pokemon.name;
+  }
+
+  return fetchPokemonByName(chosen);
 }

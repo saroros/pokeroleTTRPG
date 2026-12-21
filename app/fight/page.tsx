@@ -1,78 +1,118 @@
 export const dynamic = "force-dynamic";
 
-import Link from "next/link";
 import { db } from "@/lib/db";
-import FightList from "./FightList";
+import { asMoves, asStats, prettyName } from "@/lib/types";
+import { addWildPokemon } from "@/app/actions/fight";
+import DiceRoller from "@/app/components/DiceRoller";
+import FightBoard, { type FightRow } from "./FightBoard";
+import FightLog from "./FightLog";
 
 export default async function FightPage() {
- const config = await db.fightConfig.findUnique({ where: { id: "global" } });
+  const [config, entries, logs, trainers] = await Promise.all([
+    db.fightConfig.findUnique({ where: { id: "global" } }),
+    db.fightEntry.findMany({
+      orderBy: { order: "asc" },
+      include: { pokemon: { include: { trainer: true } } },
+    }),
+    db.fightLog.findMany({ orderBy: { createdAt: "desc" }, take: 80 }),
+    db.trainer.findMany({ where: { isNpc: false }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
+  ]);
 
-
-  const entries = await db.fightEntry.findMany({
-    orderBy: { order: "asc" },
-    include: {
-      pokemon: true,
-    },
-  });
-
-  // nur Daten, die wir brauchen
-  const initial = entries.map((e) => {
-    const mon: any = e.pokemon;
-    const diceStats = (mon.diceStats ?? {}) as any;
-    const speed = diceStats["speed"] ?? null;
-
+  const rows: FightRow[] = entries.map((e) => {
+    const mon = e.pokemon;
     return {
       entryId: e.id,
       pokemonId: mon.id,
-      name: mon.nickname ? `${mon.nickname} (${mon.speciesName})` : mon.speciesName,
-      spriteUrl: mon.spriteUrl ?? "",
-      speed,
+      name: mon.nickname || prettyName(mon.speciesName),
+      species: prettyName(mon.speciesName),
+      level: mon.level,
+      trainerName: mon.trainer.isNpc ? "Wild" : mon.trainer.name,
+      trainerSlug: mon.trainer.isNpc ? null : mon.trainer.slug,
+      isWild: mon.trainer.isNpc,
+      spriteUrl: mon.spriteUrl,
+      types: (Array.isArray(mon.types) ? mon.types : []) as string[],
+      hpCurrent: mon.hpCurrent,
+      hpMax: mon.hpMax,
+      condition: mon.condition,
+      initDice: asStats(mon.diceStats).speed,
+      moves: asMoves(mon.moves).map((m) => ({
+        name: m.name,
+        type: m.type,
+        damageClass: m.damageClass,
+        powerDice: m.powerDice,
+        accuracyDc: m.accuracyDc,
+        flavorText: m.flavorText ?? null,
+      })),
     };
   });
 
   return (
     <main>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>⚔️ Fight</h1>
-        <Link href="/"><button type="button">← Home</button></Link>
+      <h1>⚔️ Kampf</h1>
+
+      <div className="fight-grid">
+        <div>
+          <FightBoard
+            rows={rows}
+            round={config?.round ?? 1}
+            activeEntryId={config?.activeEntryId ?? ""}
+            trainers={trainers}
+          />
+        </div>
+
+        <aside className="side-stack">
+          <DiceRoller />
+          <FightLog logs={logs.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))} />
+
+          <section className="panel panel-orange">
+            <h3>🌿 Wildes Pokémon</h3>
+            <form action={addWildPokemon} className="stack">
+              <input name="speciesName" placeholder="Name oder Nr. (z. B. rattata)" required />
+              <div className="row">
+                <label className="row small muted">
+                  Lv
+                  <input name="level" type="number" min={1} max={100} defaultValue={5} style={{ width: 60 }} />
+                </label>
+                <label className="row small muted">
+                  Anzahl
+                  <input name="count" type="number" min={1} max={6} defaultValue={1} style={{ width: 50 }} />
+                </label>
+              </div>
+              <input name="nickname" placeholder="Name (optional, z. B. Boss-Rattfratz)" />
+              <button type="submit" className="btn-primary">
+                In den Kampf
+              </button>
+            </form>
+            <p className="hint">Wilde Pokémon werden beim Entfernen gelöscht – ausser sie werden gefangen.</p>
+          </section>
+
+          <section className="panel">
+            <h3>Gegner-Bild</h3>
+            <div className="row">
+              <form action="/api/fight/upload" method="post" encType="multipart/form-data" className="row">
+                <input name="file" type="file" accept="image/png,image/jpeg" style={{ maxWidth: 200 }} />
+                <button type="submit" className="btn-sm">
+                  Upload
+                </button>
+              </form>
+              <form action="/api/fight/clear" method="post">
+                <button type="submit" className="btn-sm btn-ghost">
+                  Entfernen
+                </button>
+              </form>
+            </div>
+            {config?.headerImageDataUrl ? (
+              <img
+                src={config.headerImageDataUrl}
+                alt="Gegner"
+                style={{ maxWidth: "100%", marginTop: 12, display: "block" }}
+              />
+            ) : (
+              <p className="hint">Kein Bild hochgeladen. PNG/JPG, max. 2 MB.</p>
+            )}
+          </section>
+        </aside>
       </div>
-<section style={{ marginTop: 12, padding: 12, border: "1px solid #ccc", borderRadius: 0 }}>
-  <h3 style={{ marginTop: 0 }}>Gegner</h3>
-
-  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-    <form action="/api/fight/upload" method="post" encType="multipart/form-data">
-      <input name="file" type="file" accept="image/png,image/jpeg" />
-      <button type="submit" style={{ marginLeft: 8 }}>Upload</button>
-    </form>
-
-    <form action="/api/fight/clear" method="post">
-      <button type="submit">Clear</button>
-    </form>
-  </div>
-
-  <div style={{ marginTop: 12 }}>
-    {config?.headerImageDataUrl ? (
-      <img
-        src={config.headerImageDataUrl}
-        alt="Fight header"
-        style={{ maxWidth: "300px", }}
-      />
-    ) : (
-      <div style={{ color: "#666", fontSize: 12 }}>No image uploaded.</div>
-    )}
-  </div>
-
-  <div style={{ fontSize: 12, color: "#666", marginTop: 8 }}>
-    PNG/JPG, max 2MB. Stored in DB as Base64.
-  </div>
-</section>
-
-
-      <p style={{ color: "#666", marginTop: 6 }}>
-        Drag & drop to reorder initiative. (Sprite + Name + Speed)
-      </p>
-
-      <FightList initial={initial} />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { saveCharacterSheet } from "@/app/actions";
+import { saveCharacterSheet } from "@/app/actions/trainer";
 
 type SheetState = {
   main: Record<string, number>;
@@ -147,7 +147,7 @@ export default function CharacterSheetDrawer({
   initialFavoriteLegendary,
 }: {
   trainerSlug: string;
-  initialSheet: any;
+  initialSheet: unknown;
   initialBackstory: string;
   initialFavoriteLegendary: string;
 }) {
@@ -181,7 +181,7 @@ export default function CharacterSheetDrawer({
   const [favoriteLegendary, setFavoriteLegendary] = useState(initialFavoriteLegendary ?? "");
 
   // debounce autosave
-  const saveTimer = useRef<any>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queueSave = () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
@@ -219,15 +219,8 @@ export default function CharacterSheetDrawer({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        style={{
-          marginTop: 8,
-          padding: "6px 10px",
-          border: "2px solid rgba(255, 255, 255, 0.25)",
-          background: "rgba(0, 0, 0, 1)",
-          cursor: "pointer",
-        }}
       >
-        Character Sheet
+        📜 Charakterbogen
       </button>
 
       {/* overlay */}
@@ -272,20 +265,13 @@ export default function CharacterSheetDrawer({
           }}
         >
           <div>
-            <div style={{ fontWeight: 800 }}>Character Sheet</div>
-            <div style={{ fontSize: 14, color: "#666" }}>{isPending ? "Saving..." : "Autosave"}</div>
+            <div className="pixel" style={{ fontSize: 30 }}>Charakterbogen</div>
+            <div className="small muted">{isPending ? "Speichert…" : "Autosave"}</div>
           </div>
 
           <button
             type="button"
             onClick={() => setOpen(false)}
-            style={{
-              padding: "6px 10px",
-              borderRadius: 8,
-              border: "1px solid rgba(0,0,0,0.25)",
-              background: "rgba(0,0,0,0.04)",
-              cursor: "pointer",
-            }}
           >
             Schliessen
           </button>
@@ -297,9 +283,9 @@ export default function CharacterSheetDrawer({
 
           <div id="char-stats">
             {MAIN_STATS.map((m) => (
-              <div key={m.id} id="char-stat">
+              <div key={m.id}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div style={{ fontWeight: 800 }}>{m.label}</div>
+                  <div className="char-stat-title">{m.label}</div>
                   {ratingDots(sheet.main[m.id] ?? 0, (n) => setMain(m.id, n))}
                 </div>
 
@@ -315,12 +301,12 @@ export default function CharacterSheetDrawer({
                           gridTemplateColumns: "1fr auto",
                           gap: 10,
                           alignItems: "center",
-                          borderTop: "1px solid #eee",
+                          borderTop: "1px solid rgba(255,255,255,0.15)",
                           paddingTop: 8,
                         }}
                       >
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <div style={{ fontWeight: 400 }}>
+                          <div style={{ fontSize: 14 }}>
                             {s.label}{" "}
                             <span
                              title={unlocked ? s.skill : `${s.skill}`}
@@ -332,7 +318,7 @@ export default function CharacterSheetDrawer({
                                 justifyContent: "center",
                                 borderRadius: 999,
                                 border: "1px solid rgba(255, 255, 255, 1)",
-                                fontSize: 16,
+                                fontSize: 11,
                                 color: unlocked ? "green" : "#ffffffff",
                                 cursor: "help",
                               }}
@@ -342,11 +328,11 @@ export default function CharacterSheetDrawer({
                           </div>
 
                           {unlocked ? (
-                            <span style={{ fontSize: 14, color: "green" }} title={s.skill}>
+                            <span className="tiny" style={{ color: "#4ade80", fontWeight: 600 }} title={s.skill}>
                               MaxSkill
                             </span>
                           ) : (
-                            <span style={{ fontSize: 14, color: "#ffffffff" }}>0–5</span>
+                            <span className="tiny muted">0–5</span>
                           )}
                         </div>
 
@@ -373,7 +359,7 @@ export default function CharacterSheetDrawer({
                     alignItems: "center",
                   }}
                 >
-                  <div style={{ fontWeight: 700 }}>{s.label}</div>
+                  <div style={{ fontWeight: 600 }}>{s.label}</div>
                   {ratingDots(sheet.social[s.id] ?? 0, (n) => setSocial(s.id, n))}
                 </div>
               ))}
@@ -385,13 +371,12 @@ export default function CharacterSheetDrawer({
           <textarea
             value={backstory}
             onChange={(e) => setBackstory(e.target.value)}
-            placeholder="Write backstory..."
+            placeholder="Backstory schreiben…"
             rows={6}
             style={{
               width: "100%",
               padding: 10,
               border: "1px solid #bbb",
-              fontFamily: "inherit",
             }}
           />
 
@@ -399,12 +384,11 @@ export default function CharacterSheetDrawer({
           <input
             value={favoriteLegendary}
             onChange={(e) => setFavoriteLegendary(e.target.value)}
-            placeholder="e.g. Lugia"
+            placeholder="z. B. Lugia"
             style={{
               width: "100%",
               padding: 10,
               border: "1px solid #bbb",
-              fontFamily: "inherit",
             }}
           />
         </div>

@@ -1,0 +1,115 @@
+"use server";
+
+import crypto from "crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { parseForm, revalidateTrainerPages, slug } from "@/lib/action-utils";
+
+function slugify(input: string) {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+export async function createTrainer(formData: FormData): Promise<void> {
+  const p = parseForm(
+    {
+      name: z.string().trim().min(1),
+      money: z.coerce.number().int().min(0).default(0),
+      itemsNote: z.string().default(""),
+    },
+    formData
+  );
+
+  const baseSlug = slugify(p.name) || "trainer";
+  const trainer = await db.trainer.create({
+    data: {
+      name: p.name,
+      slug: `${baseSlug}-${crypto.randomBytes(3).toString("hex")}`,
+      editKey: crypto.randomUUID(),
+      money: p.money,
+      itemsNote: p.itemsNote,
+    },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/dm");
+  redirect(`/trainer/${trainer.slug}`);
+}
+
+export async function deleteTrainer(formData: FormData): Promise<void> {
+  const p = parseForm({ trainerSlug: slug }, formData);
+
+  // Pokémon & Kampf-Einträge werden per Cascade mitgelöscht
+  await db.trainer.delete({ where: { slug: p.trainerSlug } });
+
+  revalidateTrainerPages();
+  redirect("/");
+}
+
+export async function updateTrainerLevel(formData: FormData): Promise<void> {
+  const p = parseForm(
+    { trainerSlug: slug, level: z.coerce.number().int().min(1).max(100) },
+    formData
+  );
+  await db.trainer.update({ where: { slug: p.trainerSlug }, data: { level: p.level } });
+  revalidateTrainerPages(p.trainerSlug);
+}
+
+export async function incrementTrainerLevel(formData: FormData): Promise<void> {
+  const p = parseForm({ trainerSlug: slug }, formData);
+  await db.trainer.update({
+    where: { slug: p.trainerSlug },
+    data: { level: { increment: 1 } },
+  });
+  revalidateTrainerPages(p.trainerSlug);
+}
+
+export async function updateTrainerItemsAndMoney(formData: FormData): Promise<void> {
+  const p = parseForm(
+    {
+      trainerSlug: slug,
+      itemsNote: z.string().default(""),
+      money: z.coerce.number().int().default(0),
+    },
+    formData
+  );
+  await db.trainer.update({
+    where: { slug: p.trainerSlug },
+    data: { itemsNote: p.itemsNote, money: p.money },
+  });
+  revalidateTrainerPages(p.trainerSlug);
+}
+
+export async function saveCharacterSheet(formData: FormData): Promise<void> {
+  const p = parseForm(
+    {
+      trainerSlug: slug,
+      characterSheet: z.string().default("{}"),
+      backstory: z.string().default(""),
+      favoriteLegendary: z.string().default(""),
+    },
+    formData
+  );
+
+  let sheet: object = {};
+  try {
+    sheet = JSON.parse(p.characterSheet || "{}");
+  } catch {
+    sheet = {};
+  }
+
+  await db.trainer.update({
+    where: { slug: p.trainerSlug },
+    data: {
+      characterSheet: sheet,
+      backstory: p.backstory,
+      favoriteLegendary: p.favoriteLegendary,
+    },
+  });
+  revalidateTrainerPages(p.trainerSlug);
+}
