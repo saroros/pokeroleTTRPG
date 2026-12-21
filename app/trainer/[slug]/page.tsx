@@ -12,6 +12,7 @@ import DeleteTrainerButton from "./DeleteTrainerButton";
 import ShowdownExportButton from "./ShowdownExportButton";
 import PokemonCard from "./PokemonCard";
 import Inventory from "./Inventory";
+import FoldAllButton from "./FoldAllButton";
 import { ensureShopSeeded } from "@/lib/shop-seed";
 import { displayMonName } from "@/lib/types";
 import { parseEffect } from "@/lib/shop";
@@ -192,7 +193,10 @@ export default async function TrainerPage({ params }: { params: Promise<{ slug: 
       <section className="mons-section">
         <div className="row-between">
           <h2>Team ({active.length}/6)</h2>
-          <ShowdownExportButton text={buildShowdownExport(active)} />
+          <div className="row">
+            <FoldAllButton />
+            <ShowdownExportButton text={buildShowdownExport(active)} />
+          </div>
         </div>
         <div className="mons">
           {active.map((m) => (

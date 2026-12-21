@@ -56,9 +56,15 @@ function StatTable({ trainerSlug, mon, canEvolve }: { trainerSlug: string; mon: 
   };
   const mods = asStats(mon.statMods);
   const dice = asStats(mon.diceStats);
+  const preview = STAT_KEYS.filter((k) => k !== "hp")
+    .map((k) => `${STAT_LABEL[k]} ${dice[k] + (bonus[k] ?? 0)}`)
+    .join(" · ");
 
   return (
-    <div className="section">
+    <details className="section card-fold">
+      <summary>
+        📊 Werte <span className="fold-preview">{preview}</span>
+      </summary>
       <table className="data-table">
         <thead>
           <tr>
@@ -108,7 +114,7 @@ function StatTable({ trainerSlug, mon, canEvolve }: { trainerSlug: string; mon: 
       <div className="hint">
         Würfelwert anklicken zum Würfeln: Atk/SpAtk/Init als d6, Def/SpDef als Verteidigung (d4: 3 = −1, 4 = −2 Schaden).
       </div>
-    </div>
+    </details>
   );
 }
 
@@ -133,10 +139,12 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
   const newCount = learnable.filter((m) => m.learnedAt === mon.level).length;
 
   return (
-    <div className="section">
-      <div className="row-between">
-        <b className="small">Attacken ({moves.length}/4)</b>
-      </div>
+    <details className="section card-fold" open={newCount > 0}>
+      <summary>
+        ⚔️ Attacken ({moves.length}/4)
+        {newCount > 0 ? <span className="new-badge">{newCount} NEU</span> : null}
+        <span className="fold-preview">{moves.map((m) => prettyName(m.name)).join(" · ") || "keine"}</span>
+      </summary>
 
       <table className="data-table" style={{ marginTop: 6 }}>
         <thead>
@@ -231,7 +239,7 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
           </form>
         </div>
       </details>
-    </div>
+    </details>
   );
 }
 

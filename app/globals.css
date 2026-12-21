@@ -454,3 +454,12 @@ details > summary:hover { color: var(--accent); }
 
 /* Geld verteilen */
 .money-trainers { display: grid; gap: 3px; margin-top: 6px; max-height: 220px; overflow: auto; }
+
+/* Einklappbare Bereiche auf den Pokémon-Karten */
+details.card-fold > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0; }
+details.card-fold > summary::-webkit-details-marker { display: none; }
+details.card-fold > summary::before { content: "▶"; font-size: 10px; color: var(--muted, #999); transition: transform 150ms ease; }
+details.card-fold[open] > summary::before { transform: rotate(90deg); }
+details.card-fold[open] > summary { margin-bottom: 8px; }
+.fold-preview { font-weight: 400; font-size: 12px; color: var(--muted, #999); }
+details.card-fold[open] .fold-preview { display: none; }
