@@ -84,7 +84,7 @@ function StatTable({ trainerSlug, mon, canEvolve }: { trainerSlug: string; mon: 
                 {base[k]} <span className="tiny muted">→ {diceTier(base[k])}</span>
               </td>
               <td>
-                <form action={updateStatModifier} className="row" style={{ gap: 4 }}>
+                <form action={updateStatModifier} className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
                   <Hidden trainerSlug={trainerSlug} pokemonId={mon.id} />
                   <input type="hidden" name="statKey" value={k} />
                   <input name="modValue" type="number" defaultValue={mods[k]} key={`${k}-${mods[k]}`} />
@@ -171,6 +171,7 @@ function Moves({ trainerSlug, mon }: { trainerSlug: string; mon: Mon }) {
                 >
                   {prettyName(m.name)}
                 </span>
+                {m.flavorText ? <div className="tiny muted mobile-only">{m.flavorText}</div> : null}
               </td>
               <td>
                 <TypeBadge type={m.type} />

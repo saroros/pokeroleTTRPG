@@ -33,10 +33,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             PokéTTRPG
           </Link>
           <div className="topnav-links">
-            <Link href="/">Trainer</Link>
-            <Link href="/fight">⚔️ Kampf</Link>
-            <Link href="/shop">🛒 Shop</Link>
-            <Link href="/dm">🎲 Spielleitung</Link>
+            <Link href="/">
+              <span className="nav-icon mobile-only">🏠</span> Trainer
+            </Link>
+            <Link href="/fight">
+              <span className="nav-icon">⚔️</span> Kampf
+            </Link>
+            <Link href="/shop">
+              <span className="nav-icon">🛒</span> Shop
+            </Link>
+            <Link href="/dm">
+              <span className="nav-icon">🎲</span> Spielleitung
+            </Link>
           </div>
         </nav>
         <RollProvider>{children}</RollProvider>

@@ -103,7 +103,7 @@ function ratingDots(value: number, onSet: (n: number) => void) {
   const v = clamp05(value);
 
   return (
-    <div style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+    <div className="dots">
       {Array.from({ length: 5 }).map((_, i) => {
         const n = i + 1;
         const filled = i < v;
@@ -112,17 +112,13 @@ function ratingDots(value: number, onSet: (n: number) => void) {
           <button
             key={i}
             type="button"
+            className="dot-btn"
             onClick={() => {
               // toggle down if clicking the current value
               const next = v === n ? n - 1 : n;
               onSet(next);
             }}
             style={{
-              border: "none",
-              background: "transparent",
-              padding: 0,
-              cursor: "pointer",
-              lineHeight: 0,
               opacity: filled ? 1 : 0.55,
               transform: filled ? "scale(1.03)" : "scale(1.0)",
               transition: "transform 120ms ease, opacity 120ms ease",
@@ -152,6 +148,7 @@ export default function CharacterSheetDrawer({
   initialFavoriteLegendary: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [openSkill, setOpenSkill] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const defaultSheet: SheetState = useMemo(() => {
@@ -223,47 +220,10 @@ export default function CharacterSheetDrawer({
         📜 Charakterbogen
       </button>
 
-      {/* overlay */}
-      <div
-        onClick={() => setOpen(false)}
-        style={{
-          position: "fixed",
-          inset: 0,
-          background: "rgba(0,0,0,0.35)",
-          opacity: open ? 1 : 0,
-          pointerEvents: open ? "auto" : "none",
-          transition: "opacity 180ms ease",
-          zIndex: 50,
-        }}
-      />
+      <div className={`drawer-overlay${open ? " open" : ""}`} onClick={() => setOpen(false)} />
 
-      {/* drawer */}
-      <aside
-        style={{
-          position: "fixed",
-          top: 0,
-          right: 0,
-          height: "100vh",
-          width: "min(820px, 92vw)",
-          background: "rgba(29, 29, 29, 1)",
-          zIndex: 60,
-          transform: open ? "translateX(0)" : "translateX(110%)",
-          transition: "transform 220ms ease",
-          boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <div
-          style={{
-            padding: 12,
-            borderBottom: "1px solid #ddd",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-          }}
-        >
+      <aside className={`drawer${open ? " open" : ""}`} aria-hidden={!open} inert={!open}>
+        <div className="drawer-head">
           <div>
             <div className="pixel" style={{ fontSize: 30 }}>Charakterbogen</div>
             <div className="small muted">{isPending ? "Speichert…" : "Autosave"}</div>
@@ -277,7 +237,7 @@ export default function CharacterSheetDrawer({
           </button>
         </div>
 
-        <div style={{ padding: 20, overflow: "auto" }}>
+        <div className="drawer-body">
           {/* Main stats */}
           <h2 style={{ marginTop: 0, marginBottom: 10 }}>Attribute</h2>
 
@@ -308,23 +268,17 @@ export default function CharacterSheetDrawer({
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <div style={{ fontSize: 14 }}>
                             {s.label}{" "}
-                            <span
-                             title={unlocked ? s.skill : `${s.skill}`}
-                              style={{
-                                display: "inline-flex",
-                                width: 16,
-                                height: 16,
-                                alignItems: "center",
-                                justifyContent: "center",
-                                borderRadius: 999,
-                                border: "1px solid rgba(255, 255, 255, 1)",
-                                fontSize: 11,
-                                color: unlocked ? "green" : "#ffffffff",
-                                cursor: "help",
-                              }}
+                            <button
+                              type="button"
+                              className="skill-btn"
+                              title={s.skill}
+                              aria-label={`MaxSkill ${s.label} anzeigen`}
+                              aria-expanded={openSkill === s.id}
+                              onClick={() => setOpenSkill((o) => (o === s.id ? null : s.id))}
+                              style={{ color: unlocked ? "#4ade80" : "#fff" }}
                             >
                               ?
-                            </span>
+                            </button>
                           </div>
 
                           {unlocked ? (
@@ -332,11 +286,12 @@ export default function CharacterSheetDrawer({
                               MaxSkill
                             </span>
                           ) : (
-                            <span className="tiny muted">0–5</span>
+                            <span className="tiny muted desktop-only">0–5</span>
                           )}
                         </div>
 
                         {ratingDots(val, (n) => setSub(s.id, n))}
+                        {openSkill === s.id ? <div className="skill-text">{s.skill}</div> : null}
                       </div>
                     );
                   })}

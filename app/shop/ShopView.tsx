@@ -51,7 +51,7 @@ export default function ShopView({
   return (
     <>
       <div className="shop-bar" style={{ marginTop: 16 }}>
-        <span className="small muted">Einkaufen für</span>
+        <span className="small muted desktop-only">Einkaufen für</span>
         <select value={slug} onChange={(e) => choose(e.target.value)} style={{ fontSize: 15 }}>
           <option value="">— Trainer wählen —</option>
           {trainers.map((t) => (
@@ -64,12 +64,12 @@ export default function ShopView({
           <>
             <span className="shop-money">{trainer.money} $</span>
             <Link href={`/trainer/${trainer.slug}`} className="small muted">
-              → Inventar von {trainer.name}
+              → Inventar<span className="desktop-only"> von {trainer.name}</span>
             </Link>
           </>
         ) : null}
         <span className="spacer" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen…" style={{ width: 200 }} />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen…" className="shop-search" style={{ width: 200 }} />
       </div>
 
       {msg ? (

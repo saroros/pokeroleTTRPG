@@ -153,6 +153,17 @@ export default function FightBoard({
     run(() => reorderFightEntries(next.map((r) => r.entryId)));
   };
 
+  /** Umsortieren per Knopf (Drag & Drop geht auf Touchscreens nicht) */
+  const moveBy = (entryId: string, delta: -1 | 1) => {
+    const from = rows.findIndex((r) => r.entryId === entryId);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= rows.length) return;
+    const next = [...rows];
+    [next[from], next[to]] = [next[to], next[from]];
+    setRows(next);
+    run(() => reorderFightEntries(next.map((r) => r.entryId)));
+  };
+
   const active = rows.find((r) => r.entryId === activeEntryId);
 
   // Wetter & Feld: lokale Auswahl sofort zeigen, bis der Server bestätigt
@@ -232,7 +243,7 @@ export default function FightBoard({
           </div>
         ) : null}
 
-        {rows.map((r) => (
+        {rows.map((r, idx) => (
           <FightRowView
             key={r.entryId}
             row={r}
@@ -242,6 +253,9 @@ export default function FightBoard({
             onDragStart={() => setDragId(r.entryId)}
             onDragEnd={() => setDragId(null)}
             onDrop={() => onDropOn(r.entryId)}
+            onMove={(delta) => moveBy(r.entryId, delta)}
+            isFirst={idx === 0}
+            isLast={idx === rows.length - 1}
             run={run}
             setRows={setRows}
             env={env}
@@ -249,7 +263,8 @@ export default function FightBoard({
         ))}
       </div>
       <p className="hint">
-        Reihenfolge per Drag &amp; Drop am ☰ ändern. KP eintippen und Enter drücken, oder −/+ verwenden. Die Seite
+        Reihenfolge <span className="desktop-only">per Drag &amp; Drop am ☰</span>
+        <span className="mobile-only">mit ↑ ↓</span> ändern. KP eintippen und Enter drücken, oder −/+ verwenden. Die Seite
         aktualisiert sich automatisch.
       </p>
     </>
@@ -324,10 +339,16 @@ function FightRowView({
   onDragStart,
   onDragEnd,
   onDrop,
+  onMove,
+  isFirst,
+  isLast,
   run,
   setRows,
   env,
 }: {
+  onMove: (delta: -1 | 1) => void;
+  isFirst: boolean;
+  isLast: boolean;
   env: BattleEnv;
   row: FightRow;
   isActive: boolean;
@@ -457,7 +478,7 @@ function FightRowView({
           <HpBar current={r.hpCurrent} max={r.hpMax} />
         </div>
 
-        <div>
+        <div className="fight-defense">
           <DefenseRoll defDice={defDice} spDefDice={spDefDice} />
           {r.defBonus ? <div className="tiny item-bonus">inkl. {r.defBonus}</div> : null}
         </div>
@@ -472,7 +493,7 @@ function FightRowView({
           <span className="tiny muted">Init</span>
         </div>
 
-        <div className="stack" style={{ gap: 4, justifyItems: "end" }}>
+        <div className="fight-actions">
           <div className="row" style={{ gap: 4 }}>
             <button type="button" className="btn-sm" onClick={() => setOpen((o) => !o)}>
               {open ? "▲ Details" : "▼ Details"}
@@ -487,6 +508,24 @@ function FightRowView({
                 ▶
               </button>
             ) : null}
+            <button
+              type="button"
+              className="btn-sm btn-ghost mobile-only"
+              disabled={pending || isFirst}
+              onClick={() => onMove(-1)}
+              aria-label={`${r.name} nach oben`}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="btn-sm btn-ghost mobile-only"
+              disabled={pending || isLast}
+              onClick={() => onMove(1)}
+              aria-label={`${r.name} nach unten`}
+            >
+              ↓
+            </button>
             <button
               type="button"
               className="btn-sm btn-danger"
@@ -515,7 +554,7 @@ function FightRowView({
                 <th></th>
                 <th>Power</th>
                 <th>Acc</th>
-                <th>Effekt</th>
+                <th className="desktop-only">Effekt</th>
               </tr>
             </thead>
             <tbody>
@@ -530,6 +569,7 @@ function FightRowView({
                 <tr key={`${m.name}-${i}`}>
                   <td>
                     <b>{prettyName(m.name)}</b>
+                    {m.flavorText ? <div className="tiny muted mobile-only">{m.flavorText}</div> : null}
                   </td>
                   <td>
                     <TypeBadge type={m.type} />
@@ -542,7 +582,7 @@ function FightRowView({
                     />
                   </td>
                   <td>{m.accuracyDc == null ? "–" : `DC ${m.accuracyDc}`}</td>
-                  <td className="tiny muted">{m.flavorText ?? ""}</td>
+                  <td className="tiny muted desktop-only">{m.flavorText ?? ""}</td>
                 </tr>
               ))}
             </tbody>

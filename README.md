@@ -24,6 +24,8 @@ Live: https://pokerole-ttrpg.vercel.app/
   **Verteidigung**: Buttons „🛡 Def“ / „✨ SpDef“ würfeln pro Punkt einen d4 (3 = −1, 4 = −2 Schaden)
   und zeigen den Abzug direkt an.
   Die Seite aktualisiert sich alle paar Sekunden, damit alle am Tisch dasselbe sehen.
+- **Handy-Ansicht** (bis 700 px) – Tab-Navigation, eine Karte pro Zeile, grosse Knöpfe, Schubladen in voller Breite;
+  im Kampf wird mit ↑ ↓ statt Drag & Drop umsortiert. CSS: letzter Block in `app/globals.css`.
 - **Wetter & Feld** (Kampf) – Sonne, Regen, Sandsturm, Hagel sowie Elektro-, Gras-, Nebel- und Psychofeld. Effekte
   stehen für alle sichtbar oben; Attacken-Würfel passen sich an (z. B. Sonne: Feuer +1, Wasser −1), Sandsturm/Hagel
   (2 Schaden) und Grasfeld (+1 KP) wirken automatisch zu Beginn des Zugs. „Kampf beenden“ setzt alles zurück.

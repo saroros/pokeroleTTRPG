@@ -329,17 +329,17 @@ details > summary:hover { color: var(--accent); }
 }
 .drawer-overlay.open { opacity: 1; pointer-events: auto; }
 .drawer {
-  position: fixed; top: 0; right: 0; height: 100vh; width: min(820px, 92vw);
+  position: fixed; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(820px, 92vw);
   background: rgb(29,29,29); z-index: 60; transform: translateX(110%);
-  transition: transform 220ms ease; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-  display: flex; flex-direction: column;
+  transition: transform 220ms ease, visibility 220ms; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  display: flex; flex-direction: column; visibility: hidden;
 }
-.drawer.open { transform: translateX(0); }
+.drawer.open { transform: translateX(0); visibility: visible; }
 .drawer-head {
   padding: 12px; border-bottom: 1px solid #444; display: flex;
   align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
-.drawer-body { padding: 20px; overflow: auto; flex: 1; }
+.drawer-body { padding: 20px; overflow: auto; flex: 1; overscroll-behavior: contain; }
 .inv-group { margin-top: 14px; }
 .inv-group-title { font-family: var(--pixel); font-size: 22px; color: #e0b3ff; margin-bottom: 4px; }
 .inv-row { display: grid; grid-template-columns: minmax(200px, 1fr) auto auto; gap: 6px 14px; align-items: center; padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
@@ -413,16 +413,6 @@ details > summary:hover { color: var(--accent); }
   .fight-grid,
   .home-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 700px) {
-  main { padding: 20px 14px 40px; }
-  .topnav { padding: 8px 14px; gap: 12px; }
-  h1 { font-size: 44px; }
-  .pokemonCard { min-width: 0; max-width: none; }
-  #char-stats > div { width: 100%; min-width: 0; }
-  .soz { width: 100%; }
-  .fight-row .hp-block { width: 100%; }
-  .fight-row-details { padding-left: 12px; }
-}
 
 /* Spielleitungs-Trainer */
 .panel-dm { border-style: dashed; }
@@ -463,3 +453,121 @@ details.card-fold[open] > summary::before { transform: rotate(90deg); }
 details.card-fold[open] > summary { margin-bottom: 8px; }
 .fold-preview { font-weight: 400; font-size: 12px; color: var(--muted, #999); }
 details.card-fold[open] .fold-preview { display: none; }
+
+.fight-actions { display: grid; gap: 4px; justify-items: end; }
+
+/* Charakterbogen: Bewertung & MaxSkill-Erklärung */
+.dots { display: inline-flex; gap: 6px; align-items: center; }
+.dot-btn, .dot-btn:hover { border: none; background: transparent; padding: 0; line-height: 0; }
+.skill-btn { width: 18px; height: 18px; padding: 0; border-radius: 999px; font-size: 11px; line-height: 1; }
+.skill-text { grid-column: 1 / -1; font-size: 13px; padding: 6px 8px; background: rgba(255, 255, 255, 0.08); border-left: 3px solid var(--accent); }
+
+/* ------------------------------------------------------------------ */
+/* Handy (bis 700px)                                                   */
+/* ------------------------------------------------------------------ */
+@media (min-width: 701px) {
+  .mobile-only { display: none !important; }
+}
+@media (max-width: 700px) {
+  .desktop-only { display: none !important; }
+
+  main { padding: 16px 12px 40px; }
+  h1 { font-size: 40px; }
+  h2 { font-size: 28px; }
+  .panel, #add-stuff > section { padding: 14px; }
+
+  /* Finger-freundlich; 16px verhindert das automatische Zoomen auf iPhones */
+  input:not([type="checkbox"]):not([type="file"]), select, textarea { font-size: 16px !important; min-height: 40px; }
+  button { min-height: 40px; touch-action: manipulation; }
+  .btn-sm { min-height: 38px; min-width: 38px; padding: 4px 9px; font-size: 13px; }
+  input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+  details > summary { padding: 9px 0 !important; }
+
+  /* Navigation: vier gleich breite Tabs */
+  .topnav { padding: 0; }
+  .topnav .brand { display: none; }
+  .topnav-links { width: 100%; gap: 0; font-size: 12px; }
+  .topnav-links a { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 7px 2px; }
+  .nav-icon { font-size: 18px; line-height: 1.2; }
+
+  /* Startseite */
+  .trainerList li { font-size: 32px; padding-left: 42px; }
+  .trainerList li::before { width: 32px; height: 32px; }
+
+  /* Trainerseite: eine Karte pro Zeile */
+  #add-stuff { gap: 12px; }
+  #addmon, #items-container { flex: 1 1 100%; min-width: 0; }
+  .mons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pokemonCard { min-width: 0; max-width: none; padding: 12px; }
+  .pokemonCard .data-table td, .pokemonCard .data-table th { padding: 5px 3px; }
+  .pokemonCard .data-table .type-badge { font-size: 10px; padding: 2px 4px; }
+  .data-table td:first-child { overflow-wrap: anywhere; }
+  .data-table td:not(:first-child), .type-badge { white-space: nowrap; }
+  .fight-row-details .data-table td, .fight-row-details .data-table th { padding: 5px 3px; }
+  input.hp-input[type="number"] { font-size: 24px !important; }
+  .pokemonCard > .row:first-child { gap: 4px !important; flex-wrap: nowrap; }
+  .pokemonCard > .row:first-child .btn-sm { padding: 4px 6px; font-size: 12px; min-width: 32px; white-space: nowrap; }
+  .char-stat-title { font-size: 23px; }
+  .data-table td .btn-sm { min-width: 34px; padding: 4px 6px; }
+  .learn-list form { flex-wrap: wrap; }
+  .learn-list select { max-width: 150px; }
+
+  /* Schubladen: ganze Breite */
+  .drawer { width: 100vw; }
+  .drawer-body { padding: 14px 12px 32px; }
+  .inv-row { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
+  .inv-row > .row:nth-child(3) { grid-column: 1 / -1; }
+  .inv-row > .row:nth-child(3) select { flex: 1 1 130px; min-width: 0; max-width: none !important; }
+
+  /* Charakterbogen */
+  #char-stats { gap: 12px; }
+  #char-stats > div { width: 100%; min-width: 0; padding: 14px; }
+  .soz-stats { padding: 14px; }
+  .soz { width: 100%; }
+  .dots { gap: 0; }
+  .dot-btn { min-height: 0; padding: 7px 6px !important; }
+  .skill-btn { width: 26px; height: 26px; min-height: 0; font-size: 13px; }
+
+  /* Kampf */
+  .fight-grid { margin-top: 12px; }
+  .fight-toolbar { padding: 10px 12px; gap: 8px; }
+  .round-counter { font-size: 32px; }
+  .fight-toolbar .btn-big { flex: 1; }
+  .fight-toolbar .spacer { display: none; }
+  .fight-toolbar button:not(.btn-big) { flex: 1 1 auto; font-size: 13px; padding: 6px 8px; }
+  .env-bar .row { flex-wrap: nowrap; }
+  .env-bar label { flex: 1; min-width: 0; flex-direction: column; align-items: stretch; }
+  .env-bar select { width: 100%; }
+  .fight-row .handle { display: none; }
+  .fight-row .hp-block { width: 100%; }
+  .fight-defense { flex: 1; min-width: 0; }
+  .defense-roll { width: 100%; }
+  .defense-buttons { grid-template-columns: 1fr 1fr; }
+  .fight-actions { width: 100%; justify-items: stretch; }
+  .fight-actions .row { flex-wrap: nowrap; }
+  .fight-actions .row > button:first-child { flex: 1; }
+  .fight-row-details { padding: 10px; }
+  .stage-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stage-editor > .small:first-child, .stage-editor > .tiny:last-child { grid-column: 1 / -1; }
+  .stage-cell > .small { width: 42px; }
+
+  /* Shop */
+  .shop-bar { top: 53px; padding: 8px 10px; gap: 8px 10px; }
+  .shop-bar select { flex: 1; min-width: 0; }
+  .shop-bar .spacer { display: none; }
+  .shop-money { font-size: 26px; }
+  .shop-search { width: 100% !important; }
+  .shop-grid { grid-template-columns: minmax(0, 1fr); }
+  .shop-item { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; }
+  .shop-item .buy { grid-column: auto; }
+
+  /* Shop-Verwaltung: Tabellenzeile als zweizeiliger Block */
+  .admin-items tr { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .admin-items td { border: none; width: auto !important; }
+  .admin-items td:nth-child(2) { grid-column: 2 / -1; }
+  .admin-items td:nth-child(3) { grid-column: 2; }
+  .admin-items td:nth-child(5) { grid-column: 2 / -1; padding: 0 6px; }
+
+  .dm-grid { grid-template-columns: minmax(0, 1fr); }
+  .roll-toast { right: 12px; left: 12px; bottom: 12px; width: auto; }
+}
